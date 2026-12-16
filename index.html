@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MikroLab — virtual mikrobiologiya laboratoriyasi</title>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<style>
+  :root { --bg: rgba(16, 22, 28, 0.82); --line: rgba(255,255,255,0.1); --ink: #e9eef2; --mut: #93a1ad; --acc: #2fc4e8; --ok: #3ccf8e; --warn: #f2b84b; --bad: #f06363; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: "Segoe UI", system-ui, sans-serif; color: var(--ink); background: #0d1216; }
+  #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .panel { position: fixed; background: rgba(14, 19, 24, 0.72); backdrop-filter: blur(14px) saturate(1.2); border: 1px solid rgba(255,255,255,0.06); border-radius: 14px; }
+  header { top: 12px; left: 12px; right: 12px; height: 56px; display: flex; align-items: center; gap: 10px; padding: 0 8px 0 18px; }
+  #btnUi { position: fixed; right: 18px; bottom: 18px; z-index: 6; width: 48px; height: 48px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.1); background: rgba(14,19,24,0.55); backdrop-filter: blur(10px); color: var(--mut); display: grid; place-items: center; cursor: pointer; transition: opacity .3s; }
+  #btnUi svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; grid-area: 1/1; }
+  #btnUi .off { display: none; } body.clean #btnUi .on { display: none; } body.clean #btnUi .off { display: block; }
+  body.clean #btnUi { opacity: 0.6; }
+  header, #status, #stepNow, #hint, #steps { transition: opacity .35s, transform .35s; }
+  body.clean header { opacity: 0; pointer-events: none; transform: translateY(-12px); }
+  body.clean #status, body.clean #steps { opacity: 0; pointer-events: none; }
+  body.clean #stepNow, body.clean #hint { opacity: 0; pointer-events: none; }
+  .vig { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(0,0,0,0.38) 100%); }
+  .brand { font-size: 21px; font-weight: 300; letter-spacing: 0.5px; }
+  .brand b { font-weight: 800; color: var(--acc); }
+  .task { font-size: 14px; color: var(--mut); border-left: 1px solid var(--line); padding-left: 14px; }
+  .tag { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--mut); white-space: nowrap; }
+  .tag::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--acc); }
+  body.exam .tag::before { background: var(--bad); }
+  .sp { flex: 1; }
+  #clock { font: 600 18px ui-monospace, Consolas, monospace; min-width: 58px; text-align: right; }
+  .speed { display: flex; gap: 2px; }
+  .speed button { border: 0; background: none; color: var(--mut); min-width: 40px; height: 40px; border-radius: 10px; cursor: pointer; font: 600 13px system-ui; transition: color .2s, background .2s; }
+  .speed button.on { color: var(--ink); background: rgba(255,255,255,0.09); }
+  .clockbox { display: flex; align-items: center; gap: 6px; color: var(--mut); }
+  .clockbox svg, .ib svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .clockbox #clock { color: var(--ink); text-align: left; }
+  .vsep { width: 1px; height: 22px; background: var(--line); }
+  .ib { display: flex; align-items: center; gap: 7px; height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--mut); font: 500 13px system-ui; cursor: pointer; transition: color .2s, background .2s; }
+  .ib:hover, .ib:active { color: var(--ink); background: rgba(255,255,255,0.07); }
+  .ib.fin { color: var(--acc); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 45%, transparent); }
+  .ib.fin:hover { background: color-mix(in srgb, var(--acc) 14%, transparent); }
+  .btn { border: 1px solid var(--line); background: none; color: var(--ink); min-height: 42px; padding: 0 16px; border-radius: 10px; cursor: pointer; font: 500 14px system-ui; transition: background .2s, border-color .2s; }
+  .btn:hover { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.2); }
+  .btn.pri { background: var(--acc); color: #062029; border-color: transparent; font-weight: 600; }
+  .btn.pri:hover { background: color-mix(in srgb, var(--acc) 85%, #fff); }
+  #steps { top: 76px; left: 12px; width: 320px; max-height: calc(100% - 190px); overflow: auto; padding: 14px 14px 10px; z-index: 3; }
+  .sh { display: flex; justify-content: space-between; align-items: center; } .x { border: 0; background: none; color: var(--mut); font-size: 16px; cursor: pointer; }
+  #stepNow { left: 50%; transform: translateX(-50%); bottom: 64px; display: flex; align-items: center; gap: 14px; padding: 10px 18px 12px; min-width: 380px; max-width: 640px; overflow: hidden; }
+  #stepNow::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: var(--p, 0%); background: var(--ok); transition: width .4s; }
+  .snum { font: 800 24px system-ui; color: var(--acc); white-space: nowrap; } .snum small { font-size: 13px; color: var(--mut); font-weight: 600; }
+  .stxt { font-size: 15px; font-weight: 600; line-height: 1.3; } .stxt em { display: block; font-style: normal; font-size: 14px; color: #ffd166; margin-top: 4px; } .stxt span { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--mut); font-weight: 600; }
+  body.exam #stepNow, body.exam #btnSteps { display: none; }
+  h3 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--mut); font-weight: 600; }
+  #stepList { margin: 0; padding-left: 22px; font-size: 13px; line-height: 1.35; }
+  #stepList li { margin: 0 0 7px; color: var(--mut); }
+  #stepList li.done { color: var(--ok); }
+  #stepList li.done::marker { content: "✓  "; }
+  #stepList li.cur { color: #fff; font-weight: 600; }
+  #stepList li.cur::marker { color: var(--acc); }
+  #stepList li.muted { list-style: none; margin-left: -22px; }
+  #status { top: 76px; right: 12px; width: 270px; padding: 14px; font-size: 13px; }
+  #status > div > div, #slideState > div:not(.timer) { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--line); }
+  #status span { color: var(--mut); }
+  #status b { font-weight: 600; text-align: right; }
+  b.green { color: var(--ok); } b.red { color: var(--bad); }
+  #slideState { margin-top: 14px; }
+  .muted { color: var(--mut); }
+  .timer { margin-top: 10px; padding: 10px; border-radius: 10px; background: rgba(255,255,255,0.06); }
+  .tname { font-size: 12px; color: var(--mut); }
+  .tval { font: 700 28px ui-monospace, Consolas, monospace; }
+  .timer.good .tval { color: var(--ok); } .timer.over .tval { color: var(--bad); } .timer.wait .tval { color: var(--warn); }
+  .tbar { position: relative; height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; margin: 6px 0 4px; }
+  .tbar i { position: absolute; inset: 0 auto 0 0; background: var(--acc); border-radius: 3px; }
+  .tbar em { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ok); }
+  .tgt { font-size: 11px; color: var(--mut); }
+  #hint { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); padding: 10px 18px; border-radius: 10px; background: var(--bg); border: 1px solid var(--acc); font-size: 14px; font-weight: 600; pointer-events: none; white-space: nowrap; }
+  #hint.bad { border-color: var(--bad); color: #ffc9c9; }
+  #hint.idle { border-color: var(--line); color: var(--mut); font-weight: 400; }
+  #toasts { position: fixed; top: 78px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; z-index: 5; }
+  .toast { max-width: 520px; padding: 10px 16px; border-radius: 10px; background: var(--bg); border-left: 4px solid var(--acc); font-size: 14px; transition: opacity .5s, transform .5s; }
+  .toast.warn { border-color: var(--warn); } .toast.ok { border-color: var(--ok); }
+  .toast.danger { border-color: var(--bad); background: rgba(90, 18, 18, 0.92); font-weight: 600; }
+  .toast.out { opacity: 0; transform: translateY(-8px); }
+  .modal { position: fixed; inset: 0; background: rgba(5,8,10,0.72); display: flex; align-items: center; justify-content: center; z-index: 10; }
+  .hidden { display: none !important; }
+  .card { background: #131a20; border: 1px solid var(--line); border-radius: 16px; padding: 26px; max-height: 92vh; overflow: auto; }
+  #startModal .card { width: 620px; }
+  .labs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin: 14px 0 10px; }
+  .lab { padding: 12px 14px; border-radius: 10px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); font: 700 15px system-ui; text-align: left; cursor: pointer; }
+  .lab small { display: block; font-size: 11px; font-weight: 600; color: var(--mut); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 3px; }
+  .lab.on { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 14%, var(--bg)); }
+  #startModal h1 { margin: 0; font-size: 34px; font-weight: 300; } #startModal h1 b { color: var(--acc); font-weight: 800; }
+  #startModal h2 { margin: 6px 0 18px; font-size: 16px; color: var(--mut); font-weight: 400; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 18px 0; }
+  .mode { text-align: left; border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: rgba(255,255,255,0.04); color: var(--ink); cursor: pointer; }
+  .mode:hover { border-color: var(--acc); }
+  .mode b { display: block; font-size: 16px; margin-bottom: 6px; } .mode span { font-size: 13px; color: var(--mut); line-height: 1.4; }
+  .how { font-size: 13px; color: var(--mut); line-height: 1.55; margin: 0; padding-left: 18px; }
+  .src { font-size: 11px; color: #64727e; margin-top: 16px; }
+  .micro-card { display: flex; gap: 22px; background: #0c1014; border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+  #mcv { width: min(78vh, 600px); height: min(78vh, 600px); cursor: grab; border-radius: 50%; }
+  .mside { width: 300px; display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
+  .objs { display: flex; gap: 6px; } .objs button { flex: 1; padding: 9px 0; border-radius: 8px; border: 1px solid var(--line); background: rgba(255,255,255,0.05); color: var(--ink); cursor: pointer; font-weight: 700; }
+  .objs button.on { background: var(--acc); color: #062029; }
+  .mside label { display: flex; flex-direction: column; gap: 4px; color: var(--mut); }
+  .mside input[type=range] { width: 100%; accent-color: var(--acc); height: 34px; touch-action: none; }
+  .mside input[type=range]::-webkit-slider-thumb { width: 30px; height: 30px; }
+  canvas, #mcv { touch-action: none; }
+  html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
+  button { min-height: 40px; }
+  #mnote { min-height: 36px; color: var(--warn); }
+  #mQuiz { display: flex; flex-direction: column; gap: 6px; } #mQuiz label { flex-direction: row; gap: 8px; color: var(--ink); align-items: flex-start; }
+  h4 { margin: 8px 0 4px; font-size: 13px; }
+  #resultModal .card { width: 720px; }
+  .plate-card { display: flex; gap: 18px; width: auto !important; max-width: 96vw; }
+  #pcv { width: min(72vh, 640px); height: min(72vh, 640px); border-radius: 12px; touch-action: none; }
+  .pside { width: 340px; display: flex; flex-direction: column; gap: 10px; } #pSide h3 { margin: 0 0 6px; }
+  .pq { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; } .pq label { display: flex; gap: 8px; align-items: flex-start; }
+  .pq input { width: 22px; height: 22px; flex: none; }
+  .abxt { width: 100%; border-collapse: collapse; font-size: 13px; } .abxt td, .abxt th { padding: 5px 4px; border-bottom: 1px solid var(--line); text-align: left; }
+  .sir { display: inline-flex; gap: 4px; } .sir button { min-height: 38px; min-width: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-weight: 700; cursor: pointer; }
+  .sir button.on { background: var(--acc); color: #062430; border-color: var(--acc); }
+  .rrot { display: flex; gap: 8px; }
+  .vbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 6px 0 10px; }
+  .vbtns .btn { min-height: 36px; font-size: 13px; }
+  .vbtns .btn.on { border-color: #2ec4e8; color: #2ec4e8; background: rgba(46,196,232,.12); }
+  #acv { background: #0d1114; border-radius: 12px; width: min(44vw, 560px); height: auto; align-self: center; }
+  #vcv { background: #0d1114; border-radius: 12px; width: min(58vw, 760px); height: auto; touch-action: none; align-self: center; }
+  .zrow { display: flex; align-items: center; gap: 8px; font-size: 14px; } .zrow input { width: 90px; padding: 9px 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 15px system-ui; } .small { font-size: 12px; } .okc { color: var(--ok); } .badc { color: var(--warn); }
+  .hours { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; } .hours .btn { min-height: 64px; font-size: 18px; }
+  .nrow { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .who { display: grid; grid-template-columns: 1.6fr 0.7fr auto; gap: 8px; margin-top: 14px; }
+  .who input { padding: 11px 12px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 15px system-ui; }
+  #resWho { color: var(--mut); font-size: 13px; margin-bottom: 4px; } #resWho b { color: var(--ink); font-size: 16px; }
+  #journalModal .card { width: 860px; max-height: 88vh; overflow: auto; }
+  #journal table { width: 100%; border-collapse: collapse; font-size: 13px; } #journal th, #journal td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  #journal td.n { text-align: right; font-weight: 700; }
+  @media print {
+    body { background: #fff !important; color: #000 !important; }
+    body > *:not(.print-me) { display: none !important; }
+    .print-me { display: block !important; position: static !important; background: none !important; }
+    .print-me .card { box-shadow: none !important; border: none !important; background: #fff !important; color: #000 !important; width: auto !important; max-height: none !important; zoom: 1 !important; }
+    .print-me button { display: none !important; }
+    .print-me * { color: #000 !important; }
+  }
+  #resTotal { display: flex; align-items: baseline; gap: 10px; } #resTotal b { font-size: 52px; color: var(--acc); } #resTotal span { color: var(--mut); }
+  #resRows h4 { display: flex; justify-content: space-between; border-bottom: 1px solid var(--line); padding-bottom: 4px; margin-top: 16px; }
+  .rrow { display: flex; justify-content: space-between; font-size: 13px; padding: 4px 0; }
+  .rrow.ok b { color: var(--ok); } .rrow.part b { color: var(--warn); } .rrow.no b { color: var(--bad); }
+  #resExplain ul { padding-left: 18px; font-size: 13px; line-height: 1.5; }
+  .viol li.safety { color: #ff9d9d; }
+  .truth { font-size: 13px; }
+  /* Monitor uchun: interfeys ekran o'lchamiga qarab kattalashadi */
+  @media (max-width: 1250px) { .ib span { display: none; } .ib { padding: 0 11px; } }
+  @media (min-width: 1500px) { header, #status, #steps, #stepNow, #hint, #toasts, .card, .micro-card { zoom: 1.25; } }
+  @media (min-width: 1900px) { header, #status, #steps, #stepNow, #hint, #toasts, .card, .micro-card { zoom: 1.4; } }
+  @media (min-width: 2500px) { header, #status, #steps, #stepNow, #hint, #toasts, .card, .micro-card { zoom: 1.85; } }
+  @media (min-width: 3400px) { header, #status, #steps, #stepNow, #hint, #toasts, .card, .micro-card { zoom: 2.5; } }
+  .micro-card #mcv { width: min(70vh, 640px); height: min(70vh, 640px); }
+  @media (max-width: 1150px) {
+    #steps { width: 260px; padding: 10px; } #stepList { font-size: 12px; } #stepNow { min-width: 300px; } #status { width: 210px; padding: 10px; font-size: 12px; }
+    .task { display: none; } header { gap: 8px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div class="vig"></div>
+<button id="btnUi" title="Panellarni yashirish / ko'rsatish"><svg class="on" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="off" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7a9.8 9.8 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button>
+<header class="panel">
+  <div class="brand">Mikro<b>Lab</b></div>
+  <div class="task">1–2 laboratoriya ishi: surtma tayyorlash va Gram usulida bo'yash</div>
+  <span class="tag" id="modeTag">Mashq rejimi</span>
+  <div class="sp"></div>
+  <div class="clockbox" title="Laboratoriya vaqti"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><div id="clock">0:00</div></div>
+  <div class="speed"><button data-speed="1" class="on">1×</button><button data-speed="5">5×</button><button data-speed="20">20×</button></div>
+  <i class="vsep"></i>
+  <button class="ib" id="btnSteps" title="Bajarish tartibi"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Tartib</span></button>
+  <button class="ib" id="btnRestart" title="Qaytadan boshlash"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg><span>Qaytadan</span></button>
+  <button class="ib fin" id="btnFinish" title="Yakunlash"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><span>Yakunlash</span></button>
+</header>
+
+<aside class="panel hidden" id="steps"><div class="sh"><h3>Ishni bajarish tartibi</h3><button class="x" id="stepsClose">✕</button></div><ol id="stepList"></ol></aside>
+<div class="panel" id="stepNow"></div>
+<aside class="panel" id="status"><h3>Holat</h3><div id="hands"></div><div id="slideState"></div></aside>
+<div id="hint" class="idle">Asbobga teging, so'ng uni ishlatmoqchi bo'lgan joyga teging</div>
+<div id="toasts"></div>
+
+<div class="modal" id="startModal"><div class="card">
+  <h1>Mikro<b>Lab</b></h1>
+  <h2>Virtual mikrobiologiya laboratoriyasi · Laboratoriya ishini tanlang</h2>
+  <ul class="how">
+    <li>Narsaga <b>1 marta teging</b> — u kattalashib, nima bo'lishi pastda yoziladi. <b>Yana teging</b> — harakat bajariladi.</li>
+    <li>Asbob o'ng qo'lingizga o'tadi. So'ng uni ishlatadigan joyga teging: alanga, probirka, oynacha…</li>
+    <li>Probirka <b>chap qo'lga</b> olinadi (ochiladi). Unga yana tegsangiz, yopilib shtativga qaytadi.</li>
+    <li>Qo'ldagi narsaga yoki bo'sh stolga teging — joyiga qaytadi.</li>
+    <li>Bir barmoq bilan sudrash — atrofga qarash, ikki barmoq bilan chimchilash — yaqinlashtirish. Bo'yash vaqtini <b>5× / 20×</b> bilan tezlashtiring.</li>
+    <li>Xato harakatlar xuddi haqiqiy labdagidek oqibatga olib keladi: kuyish, tutun, yolg'on natija.</li>
+  </ul>
+  <div class="who">
+    <input id="stuName" placeholder="Talabaning ismi va familiyasi" autocomplete="off">
+    <input id="stuGroup" placeholder="Guruh" autocomplete="off">
+    <button class="btn" id="btnJournal" type="button">📋 Natijalar jurnali</button>
+  </div>
+  <div class="labs">
+    <button class="lab on" data-lab="gram"><small>1–2-ish</small>Surtma va Gram usuli</button>
+    <button class="lab" data-lab="burri"><small>3-ish</small>Kapsula: Burri–Gins usuli</button>
+    <button class="lab" data-lab="neisser"><small>4-ish</small>Donachalar: Neysser usuli</button>
+    <button class="lab" data-lab="culture"><small>5–6-ish</small>Ekish, koloniyalar, toza kultura</button>
+    <button class="lab" data-lab="biochem"><small>7-ish</small>Katalaza va oksidaza</button>
+    <button class="lab" data-lab="abx"><small>8-ish</small>Antibiotiklarga sezgirlik</button>
+    <button class="lab" data-lab="phage"><small>9-ish</small>T4 bakteriofagi titri</button>
+    <button class="lab" data-lab="ziehl"><small>10-ish</small>Sil-Nilsen usuli (sil)</button>
+    <button class="lab" data-lab="lyso"><small>11-ish</small>So'lakda lizotsim faolligi</button>
+    <button class="lab" data-lab="vidal"><small>12-ish</small>Vidal aglyutinatsiya reaksiyasi</button>
+    <button class="lab" data-lab="ascoli"><small>13-ish</small>Askoli pretsipitatsiya reaksiyasi</button>
+    <button class="lab" data-lab="cand"><small>19-ish</small>Kandidamikoz (zamburug' surtmasi)</button>
+  </div>
+  <div class="modes">
+    <button class="mode" id="btnTrain"><b>Mashq rejimi</b><span>Bosqichlar ro'yxati, vaqt me'yorlari va xatolar haqida darhol ogohlantirish.</span></button>
+    <button class="mode" id="btnExam"><b>Imtihon rejimi</b><span>Ko'rsatmasiz. Probirkalardagi kultura noma'lum — siz aniqlaysiz. 100 ballik baholash.</span></button>
+  </div>
+  <div class="src">Uslubiy asos: TTA Mikrobiologiya, virusologiya va immunologiya kafedrasi, "Laboratoriya ishlari" o'quv qo'llanmasi (2019).</div>
+</div></div>
+
+<div class="modal hidden" id="microModal"><div class="micro-card">
+  <canvas id="mcv" width="600" height="600"></canvas>
+  <div class="mside">
+    <h3>Mikroskop</h3>
+    <div class="objs"><button data-obj="10">10×</button><button data-obj="40">40×</button><button data-obj="100">100× imm</button></div>
+    <label>Makrovint (dag'al fokus)<input type="range" id="mMacro" min="0" max="1" step="0.002"></label>
+    <label>Mikrovint (aniq fokus)<input type="range" id="mMicro" min="0" max="1" step="0.001"></label>
+    <label>Yorug'lik (diafragma)<input type="range" id="mLight" min="0" max="1" step="0.01" value="0.6"></label>
+    <span class="muted">Preparatni surish uchun ko'rish maydonini sudrang.</span>
+    <div id="mnote"></div>
+    <h4>Xulosa: ko'rish maydonida nima bor?</h4>
+    <div id="mQuiz">
+      <label><input type="checkbox" value="sa"> Gram musbat kokklar, uzum boshiga o'xshash to'plamlar<span class="gname muted"> (stafilokokk)</span></label>
+      <label><input type="checkbox" value="ec"> Gram manfiy tayoqchalar<span class="gname muted"> (ichak tayoqchasi)</span></label>
+      <label><input type="checkbox" value="gnc"> Gram manfiy kokklar</label>
+      <label><input type="checkbox" value="bs"> Yirik gram musbat tayoqchalar (zanjir)</label>
+    </div>
+    <button class="btn pri" id="mAnswer">Xulosani saqlash</button>
+    <button class="btn" id="mClose">Mikroskopdan chiqish</button>
+  </div>
+</div></div>
+
+<div class="modal hidden" id="plateModal"><div class="card plate-card">
+  <canvas id="pcv" width="640" height="640"></canvas>
+  <div class="pside"><div id="pSide"></div><button class="btn" id="pClose">Yopish</button></div>
+</div></div>
+<div class="modal hidden" id="ascModal"><div class="card plate-card">
+  <canvas id="acv" width="560" height="430"></canvas>
+  <div class="pside"><div id="ascSide"></div><button class="btn" id="ascClose">Yopish</button></div>
+</div></div>
+<div class="modal hidden" id="vidModal"><div class="card plate-card">
+  <canvas id="vcv" width="760" height="460"></canvas>
+  <div class="pside"><div id="vidSide"></div><button class="btn" id="vidClose">Yopish</button></div>
+</div></div>
+<div class="modal hidden" id="incModal"><div class="card">
+  <h3>Termostat · 37°C</h3><p class="muted">Inkubatsiya vaqtini tanlang:</p>
+  <div class="hours"><button class="btn" data-hours="6">6 soat</button><button class="btn" data-hours="18">18 soat</button><button class="btn" data-hours="24">24 soat</button><button class="btn" data-hours="48">48 soat</button></div>
+  <button class="btn" id="incCancel" style="margin-top:12px">Bekor qilish</button>
+</div></div>
+<div class="modal hidden" id="noteModal"><div class="card">
+  <h3>📓 Ish daftari</h3><p class="muted">Kuzatgan natijalaringizni belgilang:</p>
+  <div id="noteRows"></div>
+  <div style="display:flex;gap:10px;margin-top:16px"><button class="btn pri" id="noteSave">Saqlash</button><button class="btn" id="noteClose">Yopish</button></div>
+</div></div>
+<div class="modal hidden" id="journalModal"><div class="card">
+  <h3>📋 Natijalar jurnali <small class="muted">(shu kompyuterda saqlanadi)</small></h3>
+  <div id="journal"></div>
+  <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
+    <button class="btn pri" id="jCsv">Excel (CSV) yuklab olish</button>
+    <button class="btn" onclick="print()">🖨 Chop etish</button>
+    <button class="btn" id="jClear">Jurnalni tozalash</button>
+    <button class="btn" id="jClose">Yopish</button>
+  </div>
+</div></div>
+<div class="modal hidden" id="resultModal"><div class="card">
+  <h3>Natija</h3>
+  <div id="resWho"></div>
+  <div id="resTotal"></div>
+  <div id="resExplain"></div>
+  <div id="resRows"></div>
+  <div style="display:flex;gap:10px;margin-top:20px"><button class="btn pri" onclick="location.reload()">Qaytadan bajarish</button><button class="btn" id="resClose">Laboratoriyaga qaytish</button><button class="btn" onclick="print()">🖨 Chop etish</button></div>
+</div></div>
+
+<script type="module" src="js/main.js?v=58"></script>
+</body>
+</html>
