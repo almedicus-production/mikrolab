@@ -205,9 +205,10 @@ export function drawAscoli(g, S, W, H) {
       g.fillRect(x - tw / 2, y, tw, t.mixed ? th : lvl - y);
     }
     if (ring > 0) {
-      const rg = g.createLinearGradient(0, lvl - 10, 0, lvl + 10);
-      rg.addColorStop(0, 'rgba(248,246,238,0)'); rg.addColorStop(0.5, `rgba(250,248,240,${0.5 + 0.5 * ring})`); rg.addColorStop(1, 'rgba(248,246,238,0)');
-      g.fillStyle = rg; g.fillRect(x - tw / 2, lvl - 10, tw, 20);
+      const rg = g.createLinearGradient(0, lvl - 14, 0, lvl + 14);
+      rg.addColorStop(0, 'rgba(248,246,238,0)'); rg.addColorStop(0.5, `rgba(252,251,245,${0.65 + 0.35 * ring})`); rg.addColorStop(1, 'rgba(248,246,238,0)');
+      g.fillStyle = rg; g.fillRect(x - tw / 2, lvl - 14, tw, 28);
+      g.fillStyle = `rgba(255,255,255,${0.75 + 0.25 * ring})`; g.fillRect(x - tw / 2, lvl - 2.5, tw, 5);
     } else if (t.layered && !t.mixed) {
       g.strokeStyle = 'rgba(190,206,216,0.35)'; g.lineWidth = 1;
       g.beginPath(); g.moveTo(x - tw / 2, lvl); g.lineTo(x + tw / 2, lvl); g.stroke();
@@ -222,6 +223,22 @@ export function drawAscoli(g, S, W, H) {
     g.fillText(tt.label, x, H - 46);
     if (t.mixed) { g.fillStyle = '#e8cf8a'; g.font = '700 14px system-ui, sans-serif'; g.fillText(`qavatlar aralashgan`, x, H - 22); }
   });
+  // Qaerga qarash kerakligini ko'rsatuvchi belgi: ikki qavat chegarasi
+  const lvl = 54 + (H - 130) * 0.42, xa = x0 - tw / 2 - 12;
+  g.strokeStyle = '#2ec4e8'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(xa - 46, lvl); g.lineTo(xa, lvl); g.lineTo(xa - 7, lvl - 5); g.moveTo(xa, lvl); g.lineTo(xa - 7, lvl + 5); g.stroke();
+  g.fillStyle = '#2ec4e8'; g.font = '700 13px system-ui, sans-serif'; g.textAlign = 'left';
+  g.fillText(`chegara`, xa - 46, lvl - 14);
+  // Halqa hali shakllanmagan bo'lsa — qancha kutish kerakligi
+  const t0 = S.asc.tubes[0];
+  if (t0 && t0.layered && !t0.mixed) {
+    const age = Math.max(0, S.time - t0.layerT);
+    if (age < ASC_RING_T) {
+      const sec = Math.ceil(ASC_RING_T - age);
+      g.fillStyle = '#e8cf8a'; g.font = '700 13px system-ui, sans-serif'; g.textAlign = 'center';
+      g.fillText(`Halqa shu chegarada hosil bo'ladi — yana ${sec} s kuting (20× bilan tezlashtiring)`, W / 2, H - 6);
+    }
+  }
   return true;
 }
 

@@ -287,7 +287,7 @@ const spreadG = new THREE.Group();
 spreadG.add(box(0.076, 0.0012, 0.026, new THREE.MeshPhysicalMaterial({ color: 0xe6f2ff, roughness: 0.05, transparent: true, opacity: 0.55, clearcoat: 1, depthWrite: false })));
 spreadG.add(at(box(0.003, 0.0014, 0.026, std(0x9fd0e8, { roughness: 0.2 })), 0.0365, 0, 0));
 spreadG.add(at(box(0.016, 0.0013, 0.026, std(0x6aa8d8, { roughness: 0.9 })), -0.03, 0, 0));
-spreadG.position.set(-0.1, 0.0006, 0.27);
+spreadG.position.set(-0.27, 0.0006, 0.265);
 reg('spreader', `Silliqlangan oyna`, spreadG, { holdable: true, tip: V(0.038, 0, 0), heldQ: Q(0, 0, 0.6) });
 
 // ---------- 5–8 ishlar uchun jihozlar ----------
@@ -333,7 +333,7 @@ reg('slant', `Qiyshiq agarli probirka`, slantG);
 // Pinset
 const pinG = new THREE.Group();
 [-1, 1].forEach(s2 => { const arm = box(0.09, 0.0012, 0.0035, M.metal); arm.position.set(0, 0.0012, s2 * 0.0022); arm.rotation.y = s2 * 0.025; pinG.add(arm); });
-pinG.position.set(0.3, 0.001, 0.21);
+pinG.position.set(0.37, 0.001, 0.10);
 reg('pinset', `Pinset`, pinG, { holdable: true, tip: V(0.045, 0, 0), heldQ: Q(0, 0, -0.5) });
 const pinDisk = mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.0006, 16), std(0xfbfbf6, { roughness: 1 }), false);
 pinDisk.position.set(0.045, 0, 0); pinDisk.visible = false; pinG.add(pinDisk);
@@ -421,7 +421,7 @@ scene.add(vrack);
   reg('vrow' + ri, `${ri + 1}-qator probirkalar`, hit);
 });
 const serumV = makeVial([`Bemor`, `zardobi`], 0xf0e2b8, '#a23b3b');
-serumV.position.set(-0.19, 0.001, 0.0); reg('serum', `Bemor qon zardobi`, serumV, { holdable: true, tip: V(0, 0.08, 0) });
+serumV.position.set(-0.25, 0.001, 0.08); reg('serum', `Bemor qon zardobi`, serumV, { holdable: true, tip: V(0, 0.08, 0) });
 const DIAGS = [['dg_ty', [`Qorin tifi`, `diagnostikum`], 0xc4d4de, '#2a5f8a'], ['dg_pa', [`Paratif A`, `diagnostikum`], 0xd8cfe4, '#6a3aa0'], ['dg_pb', [`Paratif B`, `diagnostikum`], 0xd6e2cc, '#2a8a4a']];
 DIAGS.forEach(([id, lines, col, band], i) => {
   const g = makeVial(lines, col, band);
@@ -443,7 +443,7 @@ for (let i = 0; i < 2; i++) {
   g.add(lathe([[0, 0], [0.0042, 0.002], [0.0042, 0.062], [0.005, 0.064], [0.005, 0.067]], M.glass, 20));
   const base = lathe([[0, 0.003], [0.0037, 0.004], [0.0037, 0.026], [0, 0.026]], liquid(0xe2d6aa, 0.55));
   const top = lathe([[0, 0.026], [0.0037, 0.027], [0.0037, 0.05], [0, 0.05]], liquid(0xc6ceba, 0.45));
-  const ring = cyl(0.0038, 0.0022, std(0xfaf8f0, { roughness: 0.3, emissive: 0x6a6658, emissiveIntensity: 0.25 }), 0.0262, 18);
+  const ring = cyl(0.0041, 0.0032, std(0xfbfaf4, { roughness: 0.25, emissive: 0xe8e4d4, emissiveIntensity: 0.9 }), 0.0262, 18);
   base.visible = top.visible = ring.visible = false;
   g.add(base); g.add(top); g.add(ring);
   g.position.copy(ASC_POS).add(V(-0.019 + i * 0.038, 0.005, 0));
@@ -451,9 +451,9 @@ for (let i = 0; i < 2; i++) {
   ascTubes.push({ g, base, top, ring });
 }
 const pserV = makeVial([`Pretsipitat-`, `lovchi zardob`], 0xe6d9ae, '#a23b3b');
-pserV.position.set(-0.19, 0.001, 0.0); reg('pser', `Pretsipitatsiyalovchi zardob (AT)`, pserV, { holdable: true, tip: V(0, 0.08, 0) });
+pserV.position.set(0.22, 0.001, 0.19); reg('pser', `Pretsipitatsiyalovchi zardob (AT)`, pserV, { holdable: true, tip: V(0, 0.08, 0) });
 const pextV = makeVial([`Teri termo-`, `ekstrakti`], 0xd8ddc8, '#6a6a2a');
-pextV.position.set(-0.13, 0.001, 0.0); reg('pext', `Teri termoekstrakti, filtrat (AG)`, pextV, { holdable: true, tip: V(0, 0.08, 0) });
+pextV.position.set(0.33, 0.001, 0.19); reg('pext', `Teri termoekstrakti, filtrat (AG)`, pextV, { holdable: true, tip: V(0, 0.08, 0) });
 // Steril qog'oz disklar solingan Petri kosachasi (11-ish)
 const discG = new THREE.Group();
 discG.add(lathe([[0, 0], [0.03, 0], [0.03, 0.012], [0.0305, 0.012]], M.glass));
@@ -469,7 +469,7 @@ const salG = new THREE.Group();
 salG.add(lathe([[0, 0], [0.011, 0.004], [0.011, 0.07], [0.0122, 0.072], [0.0122, 0.076]], M.glass));
 salG.add(lathe([[0, 0.004], [0.0102, 0.006], [0.0102, 0.03], [0, 0.03]], liquid(0xe9eee4, 0.55)));
 salG.add(labelMesh([`So'lak`], 0.0112, 0.016, 0.045, { band: '#8a6a2a' }));
-salG.position.set(0.3, 0.001, 0.21);
+salG.position.set(0.30, 0.001, 0.275);
 reg('saliva', `So'lak namunasi`, salG);
 const oxG = makeBottle([`Oksidaza`, `disklari`], 0xf0f0ea, true, '#4a3aa0');
 oxG.scale.setScalar(0.75); oxG.position.set(0.17, 0, -0.19);
@@ -1568,6 +1568,10 @@ async function doAction(a) {
 }
 
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), benchPlane = new THREE.Plane(V(0, 1, 0), 0);
+// Oynacha qirralari chiziq (Line) bilan chizilgan. Three.js chiziqni 1 m masofadan "ushlaydi",
+// shuning uchun oynacha butun stoldagi bosishlarni o'ziga tortib olardi — chegara qirraning o'lchamiga tushiriladi.
+ray.params.Line.threshold = 0.0015;
+ray.params.Points.threshold = 0.002;
 const follow = V(0.05, 0.14, 0.15);
 let hoverId = null, hoverOn = null, down = null;
 function pick(e) {
@@ -1830,7 +1834,9 @@ function guide(i) {
     case 'tubeBack': return L == null ? g(`Probirkani qayta oling`, TUBES) : S.tubes[L].flamedClose ? g(`Probirkaga teging — yopilib shtativga qaytadi`, 'tube' + L) : g(flameTube, 'lamp');
     case 'smear': return hold('loop', g(`Endi oynachaga teging — kultura surtiladi`, 'slide'));
     case 'smearInk': return hold('loop', g(`Endi oynachaga teging — kultura tushga aralashtiriladi`, 'slide'));
-    case 'loop2': return hold('loop', g(`Spirtovka alangasiga teging, so'ng qovuzloqni joyiga qo'ying`, 'lamp'));
+    case 'loop2': return S.loop.dirty || !S.f.loopSterileAfter
+      ? hold('loop', g(`Spirtovka alangasiga teging — qovuzloq cho'g'lantiriladi`, 'lamp'))
+      : hold('loop', g(`Qovuzloqqa teging — joyiga qaytadi`, 'loop'));
     case 'spread': return hold('spreader', g(`Endi oynachaga teging — tomchi yupqa yoyiladi (tez bajaring, qurib qolmasin)`, 'slide'));
     case 'dry': return g(`Yuqoridagi 20× tugmasiga teging — surtma tezroq quriydi`, []);
     case 'fix': return hold('slide', g(`Spirtovka alangasiga 3 marta teging`, 'lamp'));
@@ -1872,7 +1878,6 @@ function guide(i) {
       return g(`Kosachaga teging — ${n + 1}-sektorga shtrix (oldingi sektordan boshlab)`, 'plate');
     }
     case 'plateClose': return R && R !== 'loop' && R !== 'pinset' ? hold('x') : g(`Kosachaga teging — qopqoq yopiladi`, 'plate');
-    case 'loop2': return hold('loop', g(`Spirtovka alangasiga teging, so'ng qovuzloqni joyiga qo'ying`, 'lamp'));
     case 'loopEnd': return S.loop.dirty ? hold('loop', g(`Spirtovka alangasiga teging — qovuzloq zararsizlantiriladi`, 'lamp')) : hold('x');
     case 'toInc': return hold('plate', g(`Termostatga teging — kosacha to'ntarib qo'yiladi`, 'incub'));
     case 'incubate': return g(`Termostatga teging va 18–24 soatni tanlang`, 'incub');
@@ -2075,6 +2080,8 @@ const LABS = {
   ziehl: {
     task: `10 laboratoriya ishi: Sil-Nilsen usulida kislotaga chidamli bakteriyalarni aniqlash`,
     hide: ['b_cv', 'b_lug', 'b_alc', 'b_fuk', 'b_ink', 'b_nbl', 'b_ves', 'spreader', 'b_nacl'],
+    // Bu ish uchun zarur: karbolli fuksin, kislota, metilen ko'ki va qog'ozni oladigan pinset
+    keep: ['b_cfuk', 'b_h2so4', 'b_mbl', 'pinset'],
     quiz: [['mt', `Ko'k fonda ingichka, biroz egilgan qizil tayoqchalar`, `sil qo'zg'atuvchisi`], ['nf', `Ko'k rangga bo'yalgan kokklar — normal flora`], ['ec', `Qizil gram manfiy yirik tayoqchalar`], ['bs', `Yirik sporali tayoqchalar (zanjir)`]],
     names: { mt: `Mycobacterium tuberculosis — kislotaga chidamli qizil tayoqchalar`, nf: `Normal flora — ko'k kokklar` },
   },
@@ -2132,7 +2139,9 @@ function start(mode) {
     vrack.position.copy(VID_POS);
     vidTubes.forEach(row => row.forEach(t => { t.liq.visible = false; t.liq.scale.y = 1; t.liq.material.color.setHex(0xd6e8f2); }));
   }
-  const hideIds = lab.show ? Object.keys(items).filter(id => !id.startsWith('tube') && !['lamp', 'loop'].includes(id) && !lab.show.includes(id)) : [...lab.hide, ...EXTRA];
+  const keep = lab.keep || [];
+  const hideIds = (lab.show ? Object.keys(items).filter(id => !id.startsWith('tube') && !['lamp', 'loop'].includes(id) && !lab.show.includes(id)) : [...lab.hide, ...EXTRA])
+    .filter(id => !keep.includes(id));
   petriDeco.forEach(p => p.visible = !(lab.show || []).includes('plate'));
   hideIds.forEach(id => { items[id].obj.visible = false; const k = roots.indexOf(items[id].obj); if (k >= 0) roots.splice(k, 1); });
   renderer.shadowMap.needsUpdate = true; shadowT = 0.6;
@@ -2450,10 +2459,15 @@ function frame() {
     it.obj.position.lerp(target, 0.22);
     it.obj.quaternion.slerp(it.heldQ, 0.2);
   }
+  if (touchSel && performance.now() - touchSelT > 6000) touchSel = null;
   // Ko'rsatilgan predmet biroz kattalashadi
   for (const id in items) {
     const o = items[id].obj; if (o.userData.base === undefined) o.userData.base = o.scale.x;
-    const k = o.userData.base * (hoverOn === id && S.right !== id && !S.busy ? 1.1
+    // Tanlangan va qo'ldagi narsa "miltillaydi" — talaba uning olinganiga ishonch hosil qiladi
+    const blink = 0.5 + 0.5 * Math.sin(performance.now() / 150);
+    const k = o.userData.base * (S.right === id ? 1.03 + 0.045 * blink
+      : touchSel === id && !S.busy ? 1.1 + 0.07 * blink
+      : hoverOn === id && S.right !== id && !S.busy ? 1.1
       : S.mode === 'train' && guideIds.includes(id) && S.right !== id && !S.busy ? 1.04 + 0.04 * Math.sin(performance.now() / 180) : 1);
     o.scale.setScalar(o.scale.x + (k - o.scale.x) * 0.25);
   }
