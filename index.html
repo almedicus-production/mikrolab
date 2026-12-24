@@ -55,6 +55,9 @@
   #stepNow::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: var(--p, 0%); background: var(--ok); transition: width .4s; }
   .snum { font: 800 24px system-ui; color: var(--acc); white-space: nowrap; } .snum small { font-size: 13px; color: var(--mut); font-weight: 600; }
   .stxt { font-size: 15px; font-weight: 600; line-height: 1.3; } .stxt em { display: block; font-style: normal; font-size: 14px; color: #ffd166; margin-top: 4px; } .stxt span { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--mut); font-weight: 600; }
+  #stepBody { display: contents; }
+  #btnShow { flex: none; margin-left: auto; white-space: nowrap; color: var(--acc); border-color: color-mix(in srgb, var(--acc) 45%, transparent); font-weight: 600; }
+  body.demo #btnFinish { opacity: .4; pointer-events: none; }
   body.exam #stepNow, body.exam #btnSteps { display: none; }
   h3 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--mut); font-weight: 600; }
   #stepList { margin: 0; padding-left: 22px; font-size: 13px; line-height: 1.35; }
@@ -188,7 +191,7 @@
 </header>
 
 <aside class="panel hidden" id="steps"><div class="sh"><h3>Ishni bajarish tartibi</h3><button class="x" id="stepsClose">✕</button></div><ol id="stepList"></ol></aside>
-<div class="panel" id="stepNow"></div>
+<div class="panel" id="stepNow"><div id="stepBody"></div><button class="btn" id="btnShow" type="button">▶ Ko'rsatib ber</button></div>
 <aside class="panel" id="status"><h3>Holat</h3><div id="hands"></div><div id="slideState"></div></aside>
 <div id="hint" class="idle">Asbobga teging, so'ng uni ishlatmoqchi bo'lgan joyga teging</div>
 <div id="toasts"></div>
@@ -293,6 +296,6 @@
   <div style="display:flex;gap:10px;margin-top:20px"><button class="btn pri" onclick="location.reload()">Qaytadan bajarish</button><button class="btn" id="resClose">Laboratoriyaga qaytish</button><button class="btn" onclick="print()">🖨 Chop etish</button></div>
 </div></div>
 
-<script type="module" src="js/main.js?v=58"></script>
+<script type="module" src="js/main.js?v=59"></script>
 </body>
 </html>

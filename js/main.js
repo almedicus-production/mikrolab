@@ -608,7 +608,7 @@ const S = {
   pip: null, dil: [], phageTiter: 0, phageAns: null,
   vid: null, vidCase: null, vidAns: null,
   asc: null, ascCase: null, ascAns: null,
-  slide: null, tubes: [], f: {}, viol: [], answer: null, finished: false,
+  slide: null, tubes: [], demo: false, demoSteps: new Set(), f: {}, viol: [], answer: null, finished: false,
 };
 function newSlide() {
   return { where: 'hand', degreased: false, saline: false, salineUsed: false, liquid: null, smear: null, contam: false, clumped: false,
@@ -1596,12 +1596,13 @@ function showHover(id) {
   canvas.style.cursor = a && !a.bad ? 'pointer' : 'default';
   return a;
 }
-canvas.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') showHover(pick(e)); });
+canvas.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !S.demo) showHover(pick(e)); });
 canvas.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; });
 canvas.addEventListener('pointerup', e => {
   const tol = e.pointerType === 'mouse' ? 6 : 18;
   if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > tol) { down = null; return; }
   down = null;
+  if (S.demo) return;
   const id = pick(e);
   if (e.pointerType === 'mouse') { doAction(resolve(id)); return; }
   // Sensor: 1-teginish tanlaydi va nima bo'lishini ko'rsatadi, 2-teginish bajaradi
@@ -1727,7 +1728,7 @@ const STEPS_ASC = [
 const vrowDone = (k) => () => (S.vid?.rows || []).filter(r => r && r[k]).length >= 3;
 const STEPS_VIDAL = [
   [`Shtativdagi uch qator (6 tadan) probirkani fiziologik eritma bilan to'ldiring`, vrowDone('salin'), 'vSalin'],
-  [`Steril pipetka bilan bemor zardobidan 0,1 ml oling`, () => S.pip && S.pip.content?.kind === 'serum', 'vSerum'],
+  [`Steril pipetka bilan bemor zardobidan 0,1 ml oling`, () => S.pip?.content?.kind === 'serum' || vrowDone('diluted')(), 'vSerum'],
   [`Har qatorda zardobni 1:50 dan 1:800 gacha suyultiring (6-chisi nazorat)`, vrowDone('diluted'), 'vDil'],
   [`Har bir qatorga o'z diagnostikumidan 0,1 ml dan tomizing`, vrowDone('ag'), 'vAg'],
   [`Shtativni termostatga qo'ying va 24 soat 37°C da saqlang`, () => S.vid?.incubH > 0, 'vInc'],
@@ -2002,7 +2003,8 @@ function refreshUI() {
       const done = !!fn(); if (done) nDone++; if (!done && cur < 0) cur = i;
       return `<li class="${done ? 'done' : i === cur ? 'cur' : ''}">${t}</li>`;
     }).join('');
-    $('stepNow').innerHTML = cur < 0
+    $('btnShow').classList.toggle('hidden', cur < 0);
+    $('stepBody').innerHTML = cur < 0
       ? `<div class="snum">✓</div><div class="stxt">Barcha bosqichlar bajarildi — "Yakunlash" tugmasini bosing</div>`
       : `<div class="snum">${cur + 1}<small>/${STEPS.length}</small></div><div class="stxt"><span>Keyingi qadam</span>${STEPS[cur][0]}<em>👉 ${guide(cur)[0]}</em></div>`;
     guideIds = cur < 0 ? [] : guide(cur)[1].filter(id => items[id]);
@@ -2030,6 +2032,62 @@ function refreshUI() {
   $('slideState').innerHTML = st || `<p class="muted">Buyum oynachasi hali olinmagan</p>`;
   $('clock').textContent = fmtT(S.time);
 }
+
+// ---------------- "Ko'rsatib ber": joriy qadamni dasturning o'zi bajaradi ----------------
+// Faqat mashq rejimida. Kuzatish va xulosa (mikroskop, o'lchash, daftar) talabaning o'ziga qoldiriladi.
+const curStep = () => STEPS.findIndex(s => !s[1]());
+const openModal = () => [...document.querySelectorAll('.modal')].find(m => !m.classList.contains('hidden'));
+const setSpeed = n => document.querySelector(`[data-speed="${n}"]`).click();
+const pause = ms => new Promise(res => setTimeout(res, ms));
+// Bo'yoq tomizilgan bo'lsa, me'yordagi vaqt o'tguncha kutib turadi (talaba taymerni kuzatadi)
+async function demoHold() {
+  const sl = S.slide, tg = sl?.reagent && RT(sl.reagent).target;
+  if (!tg || S.time - sl.rStart >= (tg[0] + tg[1]) / 2) return;
+  toast(`${RT(sl.reagent).name}: ${RT(sl.reagent).show} kutiladi.`);
+  setSpeed(20);
+  while (!S.demoStop && S.time - sl.rStart < (tg[0] + tg[1]) / 2) await pause(30);
+  setSpeed(1);
+}
+async function showMe() {
+  if (S.demo) { S.demoStop = true; $('btnShow').textContent = `To'xtatilmoqda…`; return; }
+  let i = curStep();
+  if (S.mode !== 'train' || S.busy || S.finished || i < 0) return;
+  S.demo = true; S.demoStop = false; S.demoSteps.add(i);
+  const scale = S.scale, step = STEPS[i];
+  document.body.classList.add('demo'); $('btnShow').textContent = `To'xtatish`;
+  setSpeed(1);
+  try {
+    await demoHold();
+    let fails = 0;
+    for (let n = 0; !S.demoStop && !S.finished && !step[1]() && n < 400; n++) {
+      if (S.busy) { await pause(50); continue; }
+      const [text, ids] = guide(i), id = ids.find(x => items[x]);
+      showHover(null); $('hint').textContent = text; $('hint').className = '';
+      guideIds = id ? [id] : [];
+      if (!id) {
+        if (['dry', 'airDry', 'wait10', 'aWait'].includes(step[2])) setSpeed(20);
+        await pause(250); continue;
+      }
+      await pause(800);                                  // talaba qaysi narsa tanlanganini ko'rib ulgursin
+      if (S.demoStop) break;
+      if (S.right === 'loop' && id !== 'lamp') while (S.loop.temp > 90) await pause(100);
+      if (S.right === 'slide' && id === 'lamp') while (S.slide.temp > 80) await pause(100);
+      const a = resolve(id);
+      if (!a || a.bad) { if (++fails > 5) { toast(a ? a.label : `Bu qadamni o'zingiz bajaring.`, 'warn'); break; } continue; }
+      $('hint').textContent = a.label;
+      await doAction(a);
+      const m = openModal();
+      if (m?.id === 'incModal') await incubate(24);
+      else if (m) { toast(`Endi o'zingiz kuzatib, xulosani yozing.`, 'ok'); break; }
+    }
+    if (!S.demoStop) await demoHold();
+  } finally {
+    S.demo = false; setSpeed(scale);
+    document.body.classList.remove('demo'); $('btnShow').textContent = `▶ Ko'rsatib ber`;
+    showHover(null); refreshUI();
+  }
+}
+$('btnShow').onclick = showMe;
 
 // ---------------- Boshlash / yakunlash ----------------
 function setupTubes(exam) {
@@ -2184,11 +2242,11 @@ $('btnFinish').onclick = () => {
     + (S.viol.length ? `<h4>Qayd etilgan xatolar</h4><ul class="viol">${S.viol.map(v => `<li class="${v.safety ? 'safety' : ''}">${v.msg}</li>`).join('')}</ul>` : '');
   const stu = { name: $('stuName').value.trim() || `Noma'lum talaba`, group: $('stuGroup').value.trim() };
   const when = new Date();
-  $('resWho').innerHTML = `<b>${esc(stu.name)}</b>${stu.group ? ` · ${esc(stu.group)}-guruh` : ''} · ${LABS[S.lab].task} · ${S.mode === 'exam' ? 'imtihon' : 'mashq'} · ${when.toLocaleString('uz-UZ')} · lab vaqti ${fmtT(S.time)}`;
+  $('resWho').innerHTML = `<b>${esc(stu.name)}</b>${stu.group ? ` · ${esc(stu.group)}-guruh` : ''} · ${LABS[S.lab].task} · ${S.mode === 'exam' ? 'imtihon' : 'mashq'} · ${when.toLocaleString('uz-UZ')} · lab vaqti ${fmtT(S.time)}${S.demoSteps.size ? ` · <b>ko'rsatib berilgan qadamlar: ${S.demoSteps.size}</b>` : ''}`;
   if (!S.saved) {
     S.saved = true;
     const J = loadJ();
-    J.unshift({ t: when.toISOString(), name: stu.name, group: stu.group, lab: S.lab, mode: S.mode, total: res.total, grade, dur: Math.round(S.time), errors: S.viol.map(v => v.msg) });
+    J.unshift({ t: when.toISOString(), name: stu.name, group: stu.group, lab: S.lab, mode: S.mode, total: res.total, grade, dur: Math.round(S.time), demo: S.demoSteps.size, errors: S.viol.map(v => v.msg) });
     try { localStorage.setItem('mikrolab_journal', JSON.stringify(J.slice(0, 2000))); } catch (e) {}
   }
   document.querySelectorAll('.print-me').forEach(e => e.classList.remove('print-me'));
@@ -2364,8 +2422,8 @@ const LAB_SHORT = { gram: `1–2 · Gram`, burri: `3 · Burri–Gins`, neisser: 
 function loadJ() { try { return JSON.parse(localStorage.getItem('mikrolab_journal') || '[]'); } catch (e) { return []; } }
 function showJournal() {
   const J = loadJ();
-  $('journal').innerHTML = J.length ? `<table><tr><th>Sana</th><th>Talaba</th><th>Guruh</th><th>Ish</th><th>Rejim</th><th>Xatolar</th><th>Ball</th></tr>`
-    + J.map(r => `<tr><td>${new Date(r.t).toLocaleString('uz-UZ')}</td><td>${esc(r.name)}</td><td>${esc(r.group || '')}</td><td>${LAB_SHORT[r.lab] || r.lab}</td><td>${r.mode === 'exam' ? 'imtihon' : 'mashq'}</td><td>${r.errors.length}</td><td class="n">${r.total} · ${r.grade}</td></tr>`).join('') + `</table>`
+  $('journal').innerHTML = J.length ? `<table><tr><th>Sana</th><th>Talaba</th><th>Guruh</th><th>Ish</th><th>Rejim</th><th>Xatolar</th><th>Ko'rsatildi</th><th>Ball</th></tr>`
+    + J.map(r => `<tr><td>${new Date(r.t).toLocaleString('uz-UZ')}</td><td>${esc(r.name)}</td><td>${esc(r.group || '')}</td><td>${LAB_SHORT[r.lab] || r.lab}</td><td>${r.mode === 'exam' ? 'imtihon' : 'mashq'}</td><td>${r.errors.length}</td><td>${r.demo || 0}</td><td class="n">${r.total} · ${r.grade}</td></tr>`).join('') + `</table>`
     : `<p class="muted">Hali natija yo'q.</p>`;
   document.querySelectorAll('.print-me').forEach(e => e.classList.remove('print-me'));
   $('journalModal').classList.add('print-me');
@@ -2376,8 +2434,8 @@ $('jClose').onclick = () => $('journalModal').classList.add('hidden');
 $('jClear').onclick = () => { if (confirm(`Jurnaldagi barcha natijalar o'chirilsinmi?`)) { localStorage.removeItem('mikrolab_journal'); showJournal(); } };
 $('jCsv').onclick = () => {
   const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const rows = [['Sana', 'Talaba', 'Guruh', 'Ish', 'Rejim', 'Ball', 'Baho', 'Davomiyligi (s)', 'Xatolar']]
-    .concat(loadJ().map(r => [new Date(r.t).toLocaleString('uz-UZ'), r.name, r.group, LAB_SHORT[r.lab] || r.lab, r.mode === 'exam' ? 'imtihon' : 'mashq', r.total, r.grade, r.dur, r.errors.join(' | ')]));
+  const rows = [['Sana', 'Talaba', 'Guruh', 'Ish', 'Rejim', 'Ball', 'Baho', 'Davomiyligi (s)', 'Xatolar', "Ko'rsatib berilgan qadamlar"]]
+    .concat(loadJ().map(r => [new Date(r.t).toLocaleString('uz-UZ'), r.name, r.group, LAB_SHORT[r.lab] || r.lab, r.mode === 'exam' ? 'imtihon' : 'mashq', r.total, r.grade, r.dur, r.errors.join(' | '), r.demo || 0]));
   const blob = new Blob(['\ufeff' + rows.map(r => r.map(q).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `mikrolab-natijalar-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
 };
@@ -2453,7 +2511,7 @@ function frame() {
     const tw = tweens[i]; tw.t += dt; const k = Math.min(1, tw.t / tw.dur);
     tw.fn(k); if (k >= 1) { tweens.splice(i, 1); tw.res(); }
   }
-  if (S.right && !S.busy) {
+  if (S.right && !S.busy && !S.demo) {
     const it = items[S.right];
     const target = follow.clone().sub(it.tip.clone().multiplyScalar(it.obj.userData.base ?? it.obj.scale.x).applyQuaternion(it.heldQ));
     it.obj.position.lerp(target, 0.22);
