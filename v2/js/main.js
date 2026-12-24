@@ -33,7 +33,7 @@ function setQ(m, first) {
 let shadowT = 1; setQ(qmode, true); await prog(1);
 document.querySelectorAll('#qseg button').forEach(b => b.onclick = () => setQ(b.dataset.q));
 // ish paytida kadrlar tezligi pasaysa, sifat sekin-asta tushadi
-let slow = 0, fast = 0; function adapt(dt) { if (qmode !== 'auto' || document.hidden || S.scopeOpen) return; slow = dt > .036 ? slow + dt : Math.max(0, slow - dt * 2); if (slow > 3.5) { slow = 0; if (E.Q.tier > 0) E.setTier(E.Q.tier - 1); else if (E.Q.scale > .6) E.setTier(0, E.Q.scale - .15); E.applyTaps(E.scene); shadowT = .5; $('qinfo').textContent = `Kompyuterga moslashadi. Hozir: ${E.Q.name}`; } }
+let slow = 0, fast = 0; function adapt(dt) { if (qmode !== 'auto' || document.hidden || S.scopeOpen) return; slow = dt > .036 ? slow + dt : Math.max(0, slow - dt * 2); if (slow > 3.5) { slow = 0; if (E.Q.tier > 0) E.setTier(E.Q.tier - 1); else if (E.Q.scale > E.minScale() + .01) E.setTier(0, Math.max(E.minScale(), E.Q.scale - .12)); E.applyTaps(E.scene); shadowT = .5; $('qinfo').textContent = `Kompyuterga moslashadi. Hozir: ${E.Q.name}`; } }
 
 // ---------------- Mikroskop oynasi ----------------
 const micro = new MicroscopeView($('mcv'), {

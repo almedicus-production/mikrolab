@@ -1,7 +1,7 @@
 // Tanlash va bosish: sichqoncha (bir bosish) va sensor (1-teginish tanlaydi, 2-si bajaradi)
 import * as THREE from 'three';
 import { canvas, camera } from './engine.js';
-import { items, setGlow, slide, POS } from './props.js';
+import { items, setGlow, slide, lamp, POS } from './props.js';
 import { benchTop } from './room.js';
 import { S, resolve, HOLD_POS, LEFT, name } from './core.js';
 import { V, clamp } from './geo.js';
@@ -14,17 +14,18 @@ import { world } from './props.js';
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), plane = new THREE.Plane(V(0, 1, 0), -.10); ray.layers.enableAll();
 const follow = HOLD_POS.clone(); let mouse = false, sel = null, selT = 0, hover = null; export const pointer = { get sel() { return sel; } };
 const shown = o => { if (!o.visible && !o.userData.hit) return false; for (let q = o.parent; q; q = q.parent) if (!q.visible) return false; return true; };
+const under = (o, a) => { for (let q = o; q; q = q.parent) if (q === a) return true; return false; };       // stolda yotgan qalpoqcha narsa ushlaganda xalaqit bermaydi
 const ownBase = (o, id) => { const b = items[id].base; if (!b) return false; for (let q = o; q; q = q.parent) if (q === b) return true; return false; };
 function rayAt(x, y) {
   const r = canvas.getBoundingClientRect(); ptr.set((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2); ray.setFromCamera(ptr, camera);
   const roots = []; for (const id in items) { const it = items[id]; if (id !== S.right || it.base) { if (id !== S.right) roots.push(it.obj); if (it.base) roots.push(it.base); } else roots.push(it.obj); } roots.push(benchTop);
   // qo'ldagi narsa kursor ostida bo'lsa ham orqasidagi jihoz tanlanadi
-  let held = null; for (const h of ray.intersectObjects(roots, true)) { if (!shown(h.object)) continue; const id = h.object === benchTop ? 'bench' : h.object.userData.item; if (id === S.right && !ownBase(h.object, id)) { if (!mouse) return id; held = id; continue; } return id === 'bench' ? held || id : id; } return held;
+  let held = null; for (const h of ray.intersectObjects(roots, true)) { if (!shown(h.object)) continue; const id = h.object === benchTop || (S.right && under(h.object, lamp.cap)) ? 'bench' : h.object.userData.item; if (id === S.right && !ownBase(h.object, id)) { if (!mouse) return id; held = id; continue; } return id === 'bench' ? held || id : id; } return held;
 }
 export function pick(x, y, touch) { world.updateMatrixWorld(); camera.updateMatrixWorld();
   const p = V(); rayAt(x, y); if (mouse && ray.ray.intersectPlane(plane, p)) follow.set(clamp(p.x, -.46, .46), .11, clamp(p.z, -.16, .27));
   let id = rayAt(x, y); if (id && id !== 'bench' && resolve(id)) return id; const R = touch ? [12, 24] : [7];
-  for (const r of R) for (let k = 0; k < 8; k++) { const q = rayAt(x + Math.cos(k * .785) * r, y + Math.sin(k * .785) * r); if (q && q !== 'bench' && resolve(q)) return q; } return id;
+  for (const r of R) for (let k = 0; k < 8; k++) { const q = rayAt(x + Math.cos(k * .785) * r, y + Math.sin(k * .785) * r); const a = q && q !== 'bench' && resolve(q); if (a && !(a.bad && id === 'bench' && S.right)) return q; } return id;
 }
 export async function doAction(a) { if (!a || S.busy || S.finished) return; if (a.bad) { sfx('tap'); a.run(); return; } S.busy = true; sel = hover = null; canvas.style.cursor = 'default'; hint(a.label); try { await a.run(); } catch (e) { console.error(e); } S.busy = false; hint(''); }
 function show(id) { const a = S.busy ? null : resolve(id); hover = id && id !== 'bench' && a && !a.bad ? id : null; if (!S.busy) hint(a ? a.label : '', a?.bad); canvas.style.cursor = a && !a.bad ? 'pointer' : 'default'; return a; }
@@ -62,7 +63,7 @@ export function stepInteract(dt, now) {
     let g = 0, r = 0; const active = !S.busy || S.demo;
     if (active && sel === id) { g = .15 + .85 * fast; r = .35 + .65 * fast; } else if (S.right === id && !S.busy) { g = .10 + .42 * fast; r = gid === id ? 1 : 0; } else if (active && hover === id) { g = .28; r = .55; } else if (active && gid === id && S.mode === 'train') { g = .05 + .38 * slow; r = .15 + .7 * slow; } else if (S.left != null && id === 'tube' + S.left && !S.busy) g = .06 + .25 * fast;
     const it = items[id]; if (id === 'slide' && !S.slide) g = r = 0; setGlow(it, g);
-    if (r && n < 4 && (S.right !== id || (gid === id && S.mode === 'train' && id !== 'slide' && (r = .15 + .7 * slow))) && !(S.left != null && id === 'tube' + S.left)) { let c = it.ring.c, y = .0009, R = it.ring.r; if (id === 'slide') { c = it.obj.position; y = c.y + .0006; R = .047; } else if (id.startsWith('tube')) { y = .0125; R = .016; } setRing(n++, c.x, y, c.z, R, r * .9); }
+    if (r && n < 4 && (S.right !== id || (gid === id && S.mode === 'train' && (r = .15 + .7 * slow))) && !(S.left != null && id === 'tube' + S.left)) { let c = it.ring.c, y = .0009, R = it.ring.r; if (id === 'slide') { c = S.right === id ? POS.slide : it.obj.position; y = c.y + .0006; R = .047; } else if (id.startsWith('tube')) { y = .0125; R = .016; } setRing(n++, c.x, y, c.z, R, r * .9); }
   }
   while (n < 4) setRing(n++, 0, 0, 0, 1, 0);
 }

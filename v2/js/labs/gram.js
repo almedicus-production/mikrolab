@@ -44,7 +44,7 @@ export default {
     const R = S.right, L = S.left, sl = S.slide, g = (t, id) => [t, id];
     const hold = (want, then) => {
       if (R === want) return then; if (R === 'loop' && S.loop.dirty) return g(`Avval qovuzloqni alangada cho'g'lantiring`, 'lamp');
-      if (R) return g(`Avval qo'ldagi narsani joyiga qo'ying: unga teging`, R); return want ? g(`«${name(want)}» — teging, qo'lga olasiz`, want) : then;
+      if (R) return g(`Avval qo'ldagi narsani qo'ying: stolning bo'sh joyiga teging`, R); return want ? g(`«${name(want)}» — teging, qo'lga olasiz`, want) : then;
     };
     // lotokdagi bosqich oldidan bo'yoq me'yoriy vaqtgacha turishi kerak
     const ripe = then => { const t = sl?.reagent && REAGENTS[sl.reagent].target; return t && S.time - sl.rStart < t[0] ? g(`${REAGENTS[sl.reagent].name}: ${REAGENTS[sl.reagent].show} turishi kerak — 20× bilan tezlashtiring`, null) : then; };
@@ -59,7 +59,7 @@ export default {
       case 'culture': return L == null ? g(`«Aralash» probirkaga teging — chap qo'lga olinadi`, mix()) : hold('loop', g(`Chap qo'ldagi probirkaga teging — qovuzloq ichiga kiradi`, 'tube' + L));
       case 'tubeBack': return L == null ? g(`Probirkani qayta oling`, mix()) : S.tubes[L].flamedClose || !S.tubes[L].taken ? g(`Probirkaga teging — yopilib shtativga qaytadi`, 'tube' + L) : g(flame, 'lamp');
       case 'smear': return hold('loop', S.loop.culture ? g(`Oynachaga teging — kultura surtiladi`, 'slide') : g(`Qovuzloqda kultura yo'q — probirkadan qayta oling`, L == null ? mix() : 'tube' + L));
-      case 'loop2': return S.loop.dirty || !S.f.loopSterileAfter ? hold('loop', g(`Spirtovka alangasiga teging — qovuzloq cho'g'lantiriladi`, 'lamp')) : hold('loop', g(`Qovuzloqqa teging — joyiga qaytadi`, 'loop'));
+      case 'loop2': return S.loop.dirty || !S.f.loopSterileAfter ? hold('loop', g(`Spirtovka alangasiga teging — qovuzloq cho'g'lantiriladi`, 'lamp')) : hold('loop', g(`Qovuzloqni joyiga qo'ying: stolning bo'sh joyiga teging`, 'loop'));
       case 'dry': return g(`Yuqoridagi 20× tugmasiga teging — surtma tezroq quriydi`, null);
       case 'fix': return hold('slide', g(`Spirtovka alangasiga teging (${sl?.passes || 0}/3)`, 'lamp'));
       case 'bridge': return hold('slide', g(`Endi po'lat lotokka teging`, 'tray'));

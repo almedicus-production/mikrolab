@@ -39,7 +39,7 @@ export const wood = () => wood.m || (wood.m = std(0xffffff, { roughness: .55, ma
 export const POS = {
   lamp: V(-.205, 0, .02), rack: V(-.40, 0, -.15), bottles: ['nacl', 'cv', 'lug', 'alc', 'fuk'].map((k, i) => [k, V(-.185 + i * .076, 0, -.17)]),
   wash: V(.225, 0, -.13), micro: V(.435, 0, -.09), tray: V(.055, 0, .015), oil: V(.262, 0, .085), slidebox: V(-.385, 0, .115), slide: V(-.005, .0011, .185),
-  loop: V(-.265, 0, .185), paper: V(.185, 0, .195), match: V(-.305, 0, .03), petri: V(-.50, 0, .01), timer: V(.33, 0, .155), jar: V(-.09, 0, -.29),
+  loop: V(-.265, 0, .185), paper: V(.185, 0, .195), match: V(-.112, 0, .104), petri: V(-.50, 0, .01), timer: V(.33, 0, .155), jar: V(-.09, 0, -.29),
 };
 export const MICRO_ROT = -.30;
 export const lampTip = V(0, .083, 0).add(POS.lamp);                     // pilik uchi
@@ -111,9 +111,9 @@ function buildLoop() {
   const rest = new THREE.Group(); const rm = phys(0xd9dbd8, { roughness: .2, clearcoat: .8 });
   rest.add(mesh(loft([[.020, .034, .005, 0], [.021, .035, .005, .002], [.017, .030, .005, .009], [.013, .026, .004, .0105]], { capEnd: true }), rm)); for (const z of [-.009, .009]) rest.add(mesh(new THREE.CapsuleGeometry(.0035, .008, 4, 10).rotateZ(Math.PI / 2), rm, { pos: [0, .0115, z] }));
   const q = EQ(0, 0, -Math.PI / 2 + .055, 'XYZ').premultiply(EQ(0, .10, 0)), dir = V(0, 1, 0).applyQuaternion(q);
-  // dastasi chapda yotadi, ish uchi o'ngda, havoda turadi
-  const q2 = EQ(0, 0, Math.PI / 2 - .035).premultiply(EQ(0, .12, 0)); g.quaternion.copy(q2); const d2 = V(0, 1, 0).applyQuaternion(q2);
-  g.position.copy(POS.loop).add(V(.112, .0235, 0)); rest.position.copy(g.position).addScaledVector(d2, .118); rest.position.y = 0; rest.rotation.y = .12; world.add(rest); rest.userData.occ = [.016, .008];
+  // dastasi o'ngda yotadi, ish uchi chapda, havoda turadi
+  const q2 = EQ(0, 0, -Math.PI / 2 + .035).premultiply(EQ(0, .10, 0)); g.quaternion.copy(q2); const d2 = V(0, 1, 0).applyQuaternion(q2);
+  g.position.copy(POS.loop).add(V(-.120, .0235, 0)); rest.position.copy(g.position).addScaledVector(d2, .118); rest.position.y = 0; rest.rotation.y = .12; world.add(rest); rest.userData.occ = [.016, .008];
   g.position.y = .0168 + .004 - d2.y * .118; const end = g.position.clone().addScaledVector(d2, .24); // uchi stolga tegadi
   if (end.y < .0045) g.position.y += .0045 - end.y;
   reg('loop', 'Qovuzloq', g, { heldQ: EQ(.62, 0, -.72), occ: null });
@@ -128,7 +128,7 @@ export function slideMesh() {
   const eg = new THREE.BoxGeometry(SL.L + .0001, SL.H * .96, SL.W + .0001); eg.clearGroups(); eg.setIndex([...eg.index.array.slice(0, 12), ...eg.index.array.slice(24)]);  // faqat yon qirralar
   g.add(mesh(eg, glass({ color: 0x8fc9b8, opacity: .62, edge: [1, .1, 1.2], tint: [.7, 1, .9], side: THREE.FrontSide }), { pos: [0, SL.H / 2, 0] }));
   // xira (matlangan) uchi
-  const fr = mesh(new THREE.PlaneGeometry(.018, SL.W * .985).rotateX(-Math.PI / 2), std(0xdfe4e2, { roughness: .95, transparent: true, opacity: .82, map: T.canvasTex(192, 260, (c, w, h) => { c.fillStyle = '#eceeec'; c.fillRect(0, 0, w, h); c.save(); c.translate(w / 2, h / 2); c.rotate(-Math.PI / 2); c.fillStyle = '#39414a'; c.font = 'italic 600 52px Onest, sans-serif'; c.textAlign = 'center'; c.fillText('Gram', 0, -14); c.font = 'italic 500 38px Onest, sans-serif'; c.fillText('1-ish', 0, 42); c.restore(); }) }), { pos: [-SL.L / 2 + .0095, SL.H + .00008, 0], cast: false }); fr.material.polygonOffset = true; fr.material.polygonOffsetFactor = -2; g.add(fr);
+  const fr = mesh(new THREE.PlaneGeometry(.018, SL.W * .985).rotateX(-Math.PI / 2), std(0xdfe4e2, { roughness: .95, transparent: true, opacity: .82, map: T.canvasTex(192, 260, (c, w, h) => { c.fillStyle = '#eceeec'; c.fillRect(0, 0, w, h); c.save(); c.translate(w / 2, h / 2); c.rotate(-Math.PI / 2); c.fillStyle = '#39414a'; c.font = 'italic 600 52px Onest, sans-serif'; c.textAlign = 'center'; c.fillText('Gram', 0, -14); c.font = 'italic 500 38px Onest, sans-serif'; c.fillText('1-ish', 0, 42); c.restore(); }, { hi: 2 }) }), { pos: [-SL.L / 2 + .0095, SL.H + .00008, 0], cast: false }); fr.material.polygonOffset = true; fr.material.polygonOffsetFactor = -2; g.add(fr);
   return g;
 }
 function filmGeo(w, d, r, h, seg = 26) { // chetlari egilgan suyuqlik pardasi (meniskli)
@@ -137,7 +137,7 @@ function filmGeo(w, d, r, h, seg = 26) { // chetlari egilgan suyuqlik pardasi (m
 }
 function buildSlides() {
   const box = new THREE.Group(); box.position.copy(POS.slidebox); box.rotation.y = .3;
-  const card = std(0xffffff, { roughness: .8, map: T.canvasTex(512, 160, (c, w, h) => { c.fillStyle = '#f2f1ec'; c.fillRect(0, 0, w, h); c.fillStyle = '#1f6fa8'; c.fillRect(0, 0, w, 34); c.fillStyle = '#16324a'; c.font = '700 37px Onest, sans-serif'; c.textAlign = 'center'; c.fillText('BUYUM OYNACHALARI', w / 2, 84, w * .9); c.font = '500 26px Onest, sans-serif'; c.fillStyle = '#51606c'; c.fillText('26 × 76 mm  ·  50 dona', w / 2, 126); }) });
+  const card = std(0xffffff, { roughness: .8, map: T.canvasTex(512, 160, (c, w, h) => { c.fillStyle = '#f2f1ec'; c.fillRect(0, 0, w, h); c.fillStyle = '#1f6fa8'; c.fillRect(0, 0, w, 34); c.fillStyle = '#16324a'; c.font = '700 37px Onest, sans-serif'; c.textAlign = 'center'; c.fillText('BUYUM OYNACHALARI', w / 2, 84, w * .9); c.font = '500 26px Onest, sans-serif'; c.fillStyle = '#51606c'; c.fillText('26 × 76 mm  ·  50 dona', w / 2, 126); }, { hi: 2 }) });
   const W = .088, H = .027, D = .062, t = .0016, wm = M.card();
   const wall = (w, h, d, x, y, z, m = wm) => box.add(mesh(RB(w, h, d, .0006, 1), m, { pos: [x, y, z] }));
   wall(W, t, D, 0, t / 2, 0); wall(W, H, t, 0, H / 2, -D / 2); wall(W, H, t, 0, H / 2, D / 2); wall(t, H, D, -W / 2, H / 2, 0); wall(t, H, D, W / 2, H / 2, 0);
@@ -178,7 +178,7 @@ function buildBottle(k, pos, lab, amber, o = {}) {
   const inn = mesh(lathe([[0, .0004, 0], [.0008, .0006, 0], [.0011, .004], [.0025, .016, .006], [.0026, .043 * s], [0, .0428 * s, 0]], 18), liquid(L.color, clear ? .14 : .96, { edge: .1, glow: clear ? .02 : .13 })); inn.renderOrder = -1; d.add(inn);
   // tomizgich flakon ichida turadi
   d.position.copy(pos).add(V(0, .0055, 0)); g.userData.id = 'b_' + k; world.add(g);
-  const it = reg('b_' + k, L.name, d, { base: g, reagent: k, heldQ: EQ(.42, 0, -.34), occ: null, pinchY: y0 + .010 * s, lift: PL + .03 }); g.userData.occ = [R * 1.05, H * .45]; droppers[k] = it; g.userData.caustic = [clear ? 0xf4fbff : L.color, clear ? .5 : .9, R, H]; return it;
+  const it = reg('b_' + k, L.name, d, { base: g, reagent: k, heldQ: EQ(.42, 0, -.34), occ: null, pinchY: y0 + .034 * s, small: s < 1, lift: PL + .03 }); g.userData.occ = [R * 1.05, H * .45]; droppers[k] = it; g.userData.caustic = [clear ? 0xf4fbff : L.color, clear ? .5 : .9, R, H]; return it;
 }
 
 // ---------------- Yuvgich flakon ----------------
@@ -190,7 +190,7 @@ function buildWash() {
   const capB = phys(0x2466a6, { roughness: .42, clearcoat: .3 }), rb = T.ribs().clone(); rb.repeat.set(10, 1); capB.normalMap = rb; rb.needsUpdate = true;
   g.add(mesh(lathe([[.0160, H + .006, 0], [.0172, H + .007], [.0172, H + .023], [.0135, H + .0255], [.0055, H + .0262], [.0048, H + .034], [0, H + .034, 0]], 48), capB));
   const nz = [[0, H + .02, 0], [0, H + .05, 0], [-.004, H + .068, 0], [-.022, H + .078, 0], [-.044, H + .070, 0], [-.058, H + .055, 0]]; g.add(mesh(tube(nz, .0028, 60, 12), phys(0xdfe3e3, { roughness: .35 }))); g.add(mesh(new THREE.ConeGeometry(.0028, .007, 12).rotateZ(Math.PI / 2 + .82), phys(0xdfe3e3, { roughness: .35 }), { pos: [-.0598, H + .0525, 0] }));
-  g.add(wrap(T.labelTex({ title: 'DISTILLANGAN|SUV', sub: 'H₂O · yuvish uchun', band: '#2b84c6', note: '500 ml', w: 512, h: 340 }), R + .0003, .058, .046, 2.3, 0));
+  g.add(wrap(T.labelTex({ title: 'DISTILLANGAN|SUV', sub: 'H₂O · yuvish uchun', band: '#2b84c6', note: '500 ml', w: 512, h: 340, fit: .72 }), R + .0003, .058, .046, 2.3, 0));
   g.userData.tip = V(-.0615, H + .051, 0); g.rotation.y = .25; reg('wash', 'Distillangan suv', g, { occ: [.034, .06], tip: g.userData.tip, heldQ: EQ(0, .1, .1) });
 }
 
@@ -220,16 +220,17 @@ export const paper = {};
 function sheet(w, d, curl, seed) { const g = new THREE.PlaneGeometry(w, d, 16, 12).rotateX(-Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / w * 2, z = p.getZ(i) / d * 2; p.setY(i, curl * (Math.max(0, x * z * (seed % 2 ? 1 : -1)) ** 2 * 1.2 + .15 * Math.sin(x * 2 + seed) * .3)); } g.computeVertexNormals(); return g; }
 function buildPaper() {
   const st = new THREE.Group(); st.position.copy(POS.paper); const pm = M.paper(), r = T.rng(4);
-  for (let i = 0; i < 9; i++) st.add(mesh(sheet(.088, .062, .0016, i), pm, { pos: [(r() - .5) * .003, .0008 + i * .0007, (r() - .5) * .003], rot: [0, -.18 + (r() - .5) * .07, 0], cast: i === 8 })); st.userData.id = 'paper'; st.userData.occ = [.02, .002]; world.add(st);
-  const g = new THREE.Group(); g.position.copy(POS.paper).add(V(0, .0078, 0)); g.rotation.y = -.15; g.add(mesh(sheet(.088, .062, .004, 1), pm));
+  st.add(mesh(RB(.048, .0195, .028, .003), M.white(), { pos: [-.007, .0098, -.005], rot: [0, -.15, 0] }));
+  for (let i = 0; i < 9; i++) st.add(mesh(sheet(.088, .062, .0008, i), pm, { pos: [(r() - .5) * .0016 - .022, .0205 + i * .0006, (r() - .5) * .003], rot: [0, -.15 + (r() - .5) * .025, 0], cast: i === 0 || i === 8 })); st.userData.id = 'paper'; st.userData.occ = [.024, .012]; world.add(st);
+  const g = new THREE.Group(); g.position.copy(POS.paper).add(V(0, .0268, 0)); g.rotation.y = -.15; g.add(mesh(sheet(.088, .062, .0012, 1), pm));
   paper.mark = mesh(new THREE.CircleGeometry(.017, 40).rotateX(-Math.PI / 2), std(0xffffff, { transparent: true, opacity: 0, roughness: .9, depthWrite: false, alphaMap: T.canvasTex(128, 128, c => { const im = c.createImageData(128, 128), n = T.fbm(128, 9, 9, 4, 14); for (let i = 0; i < 16384; i++) { const q = Math.hypot((i % 128) / 64 - 1, ((i >> 7)) / 64 - 1), v = Math.max(0, Math.min(1, (.8 + n[i] * .35 - .2 - q) * 7)) * (.5 + q * .5); im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v * 255; im.data[i * 4 + 3] = 255; } c.putImageData(im, 0, 0); }, { srgb: false }) }), { pos: [0, .0012, 0], cast: false }); paper.mark.userData.noGlow = true; g.add(paper.mark);
-  reg('paper', "Filtr qog'oz", g, { base: st, heldQ: EQ(.1, 0, 0) });
+  reg('paper', "Filtr qog'oz", g, { base: st, heldQ: EQ(.18, 0, .10) });
 }
 
 // ---------------- Gugurt ----------------
 export const match = {};
 function buildMatch() {
-  const g = new THREE.Group(); g.position.copy(POS.match); g.rotation.y = .5; const lab = std(0xffffff, { roughness: .8, map: T.canvasTex(256, 176, (c, w, h) => { c.fillStyle = '#b5352b'; c.fillRect(0, 0, w, h); c.strokeStyle = '#f0d9a8'; c.lineWidth = 6; c.strokeRect(12, 12, w - 24, h - 24); c.fillStyle = '#f6e7c4'; c.font = '800 52px Onest, sans-serif'; c.textAlign = 'center'; c.fillText('GUGURT', w / 2, 106); }) });
+  const g = new THREE.Group(); g.position.copy(POS.match); g.rotation.y = .25; const lab = std(0xffffff, { roughness: .8, map: T.canvasTex(256, 176, (c, w, h) => { c.fillStyle = '#b5352b'; c.fillRect(0, 0, w, h); c.strokeStyle = '#f0d9a8'; c.lineWidth = 6; c.strokeRect(12, 12, w - 24, h - 24); c.fillStyle = '#f6e7c4'; c.font = '800 52px Onest, sans-serif'; c.textAlign = 'center'; c.fillText('GUGURT', w / 2, 106); }, { hi: 2 }) });
   g.add(mesh(RB(.050, .013, .035, .0008, 1), M.card(), { pos: [0, .0066, 0] })); g.add(mesh(new THREE.PlaneGeometry(.0495, .0345).rotateX(-Math.PI / 2), lab, { pos: [0, .0133, 0], cast: false })); g.add(mesh(new THREE.PlaneGeometry(.049, .010), std(0x4a2c24, { roughness: 1 }), { pos: [0, .0066, .0177], cast: false })); world.add(g); g.userData.occ = [.018, .006]; match.box = g;
   const m = new THREE.Group(); m.add(mesh(new THREE.BoxGeometry(.0021, .043, .0021).translate(0, .0235, 0), wood())); const head = mesh(new THREE.SphereGeometry(.0021, 14, 10), std(0x7a2018, { roughness: .8 }), { pos: [0, .001, 0] }); head.scale.y = 1.5; m.add(head); m.visible = false; world.add(m); match.g = m; match.head = head;
 }
@@ -263,7 +264,7 @@ function buildMicro() {
   defs.forEach(([k, c, len], i) => {
     const a = i * Math.PI / 2, o = new THREE.Group(), h = new THREE.Group(); h.rotation.y = a; nose.add(h); h.add(o); o.position.set(0, -.003, .0162); o.rotation.x = tl; const e = len;
     o.add(mesh(lathe([[.0085, 0, 0], [.0088, -.002], [.0088, -e * .42], [.0078, -e * .44], [.0078, -e * .52], [.0088, -e * .54], [.0086, -e * .74], [.0052, -e * .93], [.0042, -e], [0, -e, 0]].reverse(), 40), C)); o.add(mesh(new THREE.CylinderGeometry(.0089, .0089, .0022, 40), std(c, { roughness: .4 }), { pos: [0, -e * .60, 0] })); o.add(mesh(new THREE.CylinderGeometry(.0089, .0089, .0008, 40), std(0x111111), { pos: [0, -e * .68, 0] }));
-    const t = wrap(T.canvasTex(256, 64, (cx, w, h) => { cx.fillStyle = '#d9dbdc'; cx.fillRect(0, 0, w, h); cx.fillStyle = '#15181b'; cx.font = '700 34px Onest, sans-serif'; cx.textAlign = 'center'; cx.fillText({ 10: '10× / 0.25', 40: '40× / 0.65', 100: '100× / 1.25 oil', 4: '4× / 0.10' }[k], w / 2, 44); }), .00885, .0075, -e * .22, 2.6); o.add(t); micro.objs[k] = a;
+    const t = wrap(T.canvasTex(256, 64, (cx, w, h) => { cx.fillStyle = '#d9dbdc'; cx.fillRect(0, 0, w, h); cx.fillStyle = '#15181b'; cx.font = '700 34px Onest, sans-serif'; cx.textAlign = 'center'; cx.fillText({ 10: '10× / 0.25', 40: '40× / 0.65', 100: '100× / 1.25 oil', 4: '4× / 0.10' }[k], w / 2, 44); }, { hi: 2 }), .00885, .0075, -e * .22, 2.6); o.add(t); micro.objs[k] = a;
   });
   // binokulyar bosh
   g.add(mesh(new THREE.CylinderGeometry(.0265, .0285, .012, 48), W, { pos: [0, .2595, .012] })); g.add(mesh(new THREE.CylinderGeometry(.0272, .0272, .003, 48), C, { pos: [0, .2645, .012] }));
@@ -272,7 +273,7 @@ function buildMicro() {
   const hg = new THREE.ExtrudeGeometry(hs, { depth: .050, bevelEnabled: true, bevelSize: .007, bevelThickness: .008, bevelSegments: 6, curveSegments: 14 }); hg.translate(0, 0, -.025); hg.rotateY(-Math.PI / 2); hg.computeVertexNormals(); head.add(mesh(hg, W)); head.scale.setScalar(.92);
   for (const sx of [-1, 1]) { const e = new THREE.Group(); e.position.set(sx * .030, .004, .026); e.rotation.x = ti; head.add(e); e.add(mesh(lathe([[.0205, -.012, 0], [.0212, .004, .004], [.0185, .010, .003], [.0135, .012], [.0135, .034], [.0150, .035], [.0150, .042], [.0138, .043]], 48), W)); e.add(mesh(lathe([[.0135, .036, 0], [.0162, .0365], [.0162, .056], [.0148, .061, .003], [.0150, .0665, .002], [.0118, .0675], [.0095, .0655, 0]], 48), B)); const l = mesh(new THREE.SphereGeometry(.020, 24, 8, 0, 7, 0, .5).translate(0, -.0142 + .062, 0), phys(0x1a2430, { roughness: .02, clearcoat: 1, metalness: .4, iridescence: .6 })); e.add(l); }
   // tamg'a
-  const plate = mesh(new THREE.PlaneGeometry(.046, .012), std(0xffffff, { roughness: .35, metalness: .3, map: T.canvasTex(368, 96, (c, w, h) => { c.fillStyle = '#ccd0d1'; c.fillRect(0, 0, w, h); c.fillStyle = '#1b4c78'; c.font = '800 50px Onest, sans-serif'; c.textAlign = 'center'; c.fillText('MikroLab', w / 2, 66); }) }), { pos: [0, .0165, .1125], cast: false }); g.add(plate);
+  const plate = mesh(new THREE.PlaneGeometry(.046, .012), std(0xffffff, { roughness: .35, metalness: .3, map: T.canvasTex(368, 96, (c, w, h) => { c.fillStyle = '#ccd0d1'; c.fillRect(0, 0, w, h); c.fillStyle = '#1b4c78'; c.font = '800 50px Onest, sans-serif'; c.textAlign = 'center'; c.fillText('MikroLab', w / 2, 66); }, { hi: 2 }) }), { pos: [0, .0165, .1125], cast: false }); g.add(plate);
   // immersion yog' tushganda slayd ustida bo'sh joy bo'lishi uchun revolver buriladi
   micro.g = g; micro.setObj = k => { micro.target = -micro.objs[k]; }; nose.rotation.y = -micro.objs['10'] + Math.PI / 4; micro.target = nose.rotation.y;
   g.scale.setScalar(.94); g.updateMatrixWorld(true); g.userData.occ = [.075, .045]; reg('micro', 'Mikroskop', g, { occ: [.078, .04] });

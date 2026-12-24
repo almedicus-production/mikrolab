@@ -2,7 +2,8 @@
 import { rng } from './textures.js';
 import { sfx } from './audio.js';
 
-const W = 900, K = W / 600, C = W / 2;
+// ko'rish maydoni ekran piksellariga teng o'lchamda chiziladi
+const W = Math.round(Math.max(700, Math.min(1500, Math.min(innerHeight - 28, innerWidth * .62) * (devicePixelRatio || 1)))), K = W / 600, C = W / 2;
 const SCALE = { 10: 1.3 * K, 40: 5 * K, 100: 13 * K };          // px / µm
 const TARGET = { 10: 0.55, 40: 0.585, 100: 0.61 };            // aniq fokus nuqtasi
 const DEPTH = { 10: 90 * K, 40: 190 * K, 100: 420 * K };      // fokus sezgirligi

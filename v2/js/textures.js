@@ -1,5 +1,6 @@
 // Protsedurali teksturalar: hammasi shu yerda, kodda yaratiladi (tashqi rasm fayllari yo'q).
 import * as THREE from 'three';
+import { MAX_ANISO } from './engine.js';
 
 export function rng(seed) {
   return () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -21,8 +22,7 @@ export function fbm(n, fx, fy, oct = 4, seed = 1, gain = 0.5) {
   for (let i = 0; i < out.length; i++) out[i] /= tot;
   return out;
 }
-export let ANISO = 4;
-export const setAniso = v => { ANISO = v; };
+export let ANISO = MAX_ANISO;
 function finish(t, rep, srgb) {
   t.wrapS = t.wrapT = THREE.RepeatWrapping; if (rep) t.repeat.set(rep[0], rep[1]);
   t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = ANISO; t.needsUpdate = true; return t;
@@ -39,8 +39,8 @@ export function normalTex(n, h, strength, opt) {
     p[0] = dx / l * .5 + .5; p[1] = dy / l * .5 + .5; p[2] = 1 / l * .5 + .5;
   }, opt);
 }
-export function canvasTex(w, h, draw, { srgb = true, rep } = {}) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return finish(new THREE.CanvasTexture(c), rep, srgb);
+export function canvasTex(w, h, draw, { srgb = true, rep, hi = 1 } = {}) { // hi — matnli yorliqlar uchun yuqori aniqlik
+  const c = document.createElement('canvas'); c.width = w * hi; c.height = h * hi; const g = c.getContext('2d'); if (hi > 1) g.scale(hi, hi); draw(g, w, h); return finish(new THREE.CanvasTexture(c), rep, srgb);
 }
 
 const cache = {};
@@ -88,24 +88,24 @@ export const puff = memo('puff', () => {
 
 // ---------------- Yorliqlar ----------------
 const F = 'Onest, "Segoe UI", system-ui, sans-serif';
-export function labelTex({ title, sub = '', band = '#1f6fa8', w = 512, h = 300, note = '', code = '' }) {
+export function labelTex({ title, sub = '', band = '#1f6fa8', w = 512, h = 300, note = '', code = '', fit = .9 }) {
   return canvasTex(w, h, g => {
     g.fillStyle = '#f6f4ee'; g.fillRect(0, 0, w, h);
     g.fillStyle = band; g.fillRect(0, 0, w, h * .13);
     g.fillStyle = '#fff'; g.font = `600 ${h * .072}px ${F}`; g.textBaseline = 'middle'; g.fillText('MikroLab', w * .05, h * .068); if (code) { g.textAlign = 'right'; g.fillText(code, w * .95, h * .068); }
     g.textAlign = 'center'; g.fillStyle = '#14202b';
     const lines = title.split('|'); let fs = h * (lines.length > 1 ? .19 : .24);
-    g.font = `700 ${fs}px ${F}`; const mw = Math.max(...lines.map(t => g.measureText(t).width)); if (mw > w * .9) { fs *= w * .9 / mw; g.font = `700 ${fs}px ${F}`; }
+    g.font = `700 ${fs}px ${F}`; const mw = Math.max(...lines.map(t => g.measureText(t).width)); if (mw > w * fit) { fs *= w * fit / mw; g.font = `700 ${fs}px ${F}`; }
     lines.forEach((t, i) => g.fillText(t, w / 2, h * .38 + (i - (lines.length - 1) / 2) * fs * 1.08));
     g.fillStyle = '#4b5a66'; g.font = `500 ${h * .1}px ${F}`; g.fillText(sub, w / 2, h * .66);
     g.strokeStyle = '#c9c6bd'; g.lineWidth = 2; g.beginPath(); g.moveTo(w * .05, h * .77); g.lineTo(w * .95, h * .77); g.stroke();
     g.fillStyle = '#75818b'; g.font = `500 ${h * .062}px ${F}`; g.textAlign = 'left'; g.fillText(note, w * .05, h * .87);
     const r = rng(title.length * 77 + 5); for (let x = w * .7; x < w * .94;) { const b = 1 + r() * 4; g.fillRect(x, h * .81, b, h * .12); x += b + 1.5 + r() * 3; }
-  });
+  }, { hi: 2 });
 }
 // yozilgan (qo'lda) yorliq
 export function handLabel(text, w = 256, h = 128, bg = '#f3f0e6') {
   return canvasTex(w, h, g => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = '#b9c6d2'; g.lineWidth = 2; for (const y of [.36, .68]) { g.beginPath(); g.moveTo(8, h * y + 12); g.lineTo(w - 8, h * y + 12); g.stroke(); }
     g.fillStyle = '#1b2c57'; g.textAlign = 'center'; g.textBaseline = 'middle'; const L = text.split('|'); let fs = h * (L.length > 1 ? .3 : .36); g.font = `italic 600 ${fs}px ${F}`; const m = Math.max(...L.map(t => g.measureText(t).width)); if (m > w * .92) { fs *= w * .92 / m; g.font = `italic 600 ${fs}px ${F}`; }
-    L.forEach((t, i) => g.fillText(t, w / 2, h / 2 + (i - (L.length - 1) / 2) * fs * 1.15)); });
+    L.forEach((t, i) => g.fillText(t, w / 2, h / 2 + (i - (L.length - 1) / 2) * fs * 1.15)); }, { hi: 2 });
 }

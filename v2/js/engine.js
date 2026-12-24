@@ -25,11 +25,16 @@ THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fra
 	}
 	#elif defined( SHADOWMAP_TYPE_PCF )`);
 
+// Teksturalar bir pog'ona aniqroq mip bilan o'qiladi — yorliqlar qiyshiq burchakda ham o'qiladi
+THREE.ShaderChunk.map_fragment = THREE.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, -0.6 )');
+export const MAX_ANISO = Math.min(16, renderer.capabilities.getMaxAnisotropy());
+
 // ---------------- Sifat ----------------
+// Tiniqlik birinchi o'rinda: hamma darajada ekranning haqiqiy piksellarida chiziladi, faqat effektlar kamayadi.
 export const TIERS = [
-  { name: 'past', px: 1, msaa: 2, ao: 0, dof: 0, bloom: 3, taps: 0, shadow: 1024, mirror: 0 },
-  { name: "o'rta", px: 1, msaa: 4, ao: 6, dof: 12, bloom: 4, taps: 8, shadow: 1536, mirror: 0 },
-  { name: 'yuqori', px: 1.5, msaa: 4, ao: 10, dof: 24, bloom: 5, taps: 16, shadow: 2048, mirror: 1 },
+  { name: 'past', px: 2, msaa: 4, ao: 0, dof: 0, bloom: 3, taps: 0, shadow: 1024, mirror: 0 },
+  { name: "o'rta", px: 2, msaa: 4, ao: 6, dof: 12, bloom: 4, taps: 8, shadow: 1536, mirror: 0 },
+  { name: 'yuqori', px: 2, msaa: 4, ao: 10, dof: 24, bloom: 5, taps: 16, shadow: 2048, mirror: 1 },
 ];
 export const Q = { tier: 2, scale: 1, ...TIERS[2] };
 export const onTier = [];
@@ -101,21 +106,22 @@ function buildPasses() {
       if(haze.w>0.){ vec2 d=(p-haze.xy)*vec2(res.x/res.y,1.)/haze.z; float m=exp(-dot(d*vec2(1.6,.75),d*vec2(1.6,.75)))*haze.w; p+=vec2(sin(p.y*150.-time*9.),cos(p.x*130.-time*7.))*m*.0011; }
       vec3 c=texture2D(tColor,p).rgb; vec4 b=texture2D(tDof,p); float fz=Z(p), dz=fz-focus, ck=aper*sign(dz)*max(0.,abs(dz)-range)/fz; float bl=dofOn*max(smoothstep(.5,2.4,abs(ck)),smoothstep(.8,3.,b.a));
       vec2 e=1./res; vec3 nb=(texture2D(tColor,p+vec2(e.x,0.)).rgb+texture2D(tColor,p-vec2(e.x,0.)).rgb+texture2D(tColor,p+vec2(0.,e.y)).rgb+texture2D(tColor,p-vec2(0.,e.y)).rgb)*.25;
-      c=max(c+clamp(c-nb,-.12,.12)*.35*(1.-bl),0.);
+      c=max(c+clamp(c-nb,-.10,.10)*.55*(1.-bl),0.);
       c=mix(c,b.rgb,bl);
       if(aoOn>.5){ float a=texture2D(tAO,p).x; float l=dot(c,vec3(.33)); c*=mix(mix(vec3(a*a*.35+a*.65)*vec3(1.),vec3(1.),0.)+(1.-a)*vec3(.035,.025,.02), vec3(1.), smoothstep(1.2,3.,l)); }
       c+=texture2D(tBloom,p).rgb*.055;
       vec2 v=(p-.5)*vec2(1.,.82); c*=1.-dot(v,v)*.42;
       c=agx(c*exposure); 
-      c=pow(c,vec3(1.0))*fade; c+=(h12(gl_FragCoord.xy+fract(time)*61.)-.5)*.016;
+      c=pow(c,vec3(1.0))*fade; c+=(h12(gl_FragCoord.xy+fract(time)*61.)-.5)*.007;
       gl_FragColor=vec4(c,1.); }`,
     { tDepth: U.tDepth, near: U.near, far: U.far, tColor: U.tColor, tAO: U.tAO, tDof: U.tDof, tBloom: U.tBloom, res: U.res, hres: U.hres, time: U.time, exposure: U.exposure, fade: U.fade, aoOn: U.aoOn, dofOn: U.dofOn, focus: U.focus, range: U.range, aper: U.aper, haze: U.haze, hazeA: U.hazeA });
 }
+let native = null;                                       // brauzer bergan aniq fizik o'lcham (125–150% masshtabda ham 1:1)
+export const minScale = () => { const dpr = Math.min(devicePixelRatio || 1, 2); return Math.min(1, Math.max(1 / dpr, .8), Math.max(.6, Math.sqrt(3.7e6 / (innerWidth * innerHeight * dpr * dpr)))); }; // 4K dagina pasayishi mumkin
 export function resize() {
-  const w = innerWidth, h = innerHeight; let pr = Math.min(devicePixelRatio || 1, Q.px) * Q.scale;
-  pr = Math.min(pr, Math.sqrt(3.2e6 / (w * h)));              // juda katta monitorlarda ham yengil
-  renderer.setPixelRatio(1); renderer.setSize(Math.round(w * pr), Math.round(h * pr), false);
-  const W = Math.round(w * pr), H = Math.round(h * pr);
+  const w = innerWidth, h = innerHeight, dpr = devicePixelRatio || 1; let W = native ? native[0] : Math.round(w * dpr), H = native ? native[1] : Math.round(h * dpr);
+  const k = Math.min(1, Q.px / dpr, Math.sqrt(8.4e6 / (W * H))) * Q.scale; W = Math.round(W * k); H = Math.round(H * k);
+  renderer.setPixelRatio(1); renderer.setSize(W, H, false);
   camera.aspect = w / h; camera.fov = camera.aspect < 1.5 ? 34 * Math.min(1.6, 1.5 / camera.aspect) : 34; camera.updateProjectionMatrix();
   Object.values(RT).flat().forEach(t => t && t.dispose());
   RT.scene = rt(W, H, { samples: Q.msaa, depthBuffer: true }); RT.scene.depthTexture = new THREE.DepthTexture(W, H, THREE.UnsignedIntType);
@@ -147,4 +153,5 @@ export function benchFrame(n = 4) {
   const gl = renderer.getContext(), px = new Uint8Array(4); render(0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
   const t = performance.now(); for (let i = 0; i < n; i++) render(i); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return (performance.now() - t) / n;
 }
-addEventListener('resize', resize);
+addEventListener('resize', () => { native = null; resize(); });
+try { new ResizeObserver(e => { const b = e[0].devicePixelContentBoxSize?.[0]; const d = devicePixelRatio || 1; if (!b || Math.abs(b.inlineSize - innerWidth * d) > 3 || Math.abs(b.blockSize - innerHeight * d) > 3) return; const n = [b.inlineSize, b.blockSize]; if (!native || n[0] !== native[0] || n[1] !== native[1]) { native = n; if (RT.scene) resize(); } }).observe(canvas, { box: 'device-pixel-content-box' }); } catch (e) { /* eski brauzer */ }
