@@ -170,6 +170,27 @@
     #steps { width: 260px; padding: 10px; } #stepList { font-size: 12px; } #stepNow { min-width: 300px; } #status { width: 210px; padding: 10px; font-size: 12px; }
     .task { display: none; } header { gap: 8px; }
   }
+  /* Shaffof interfeys: panellar ortida qora fon yo'q, tugmalar shishadek */
+  header.panel, #stepNow.panel, #status.panel { background: none; border-color: transparent; backdrop-filter: none; }
+  header, #stepNow, #status { text-shadow: 0 1px 3px rgba(0,0,0,.95), 0 0 10px rgba(0,0,0,.6); }
+  .vig { background: radial-gradient(ellipse at 50% 45%, transparent 70%, rgba(0,0,0,0.2) 100%); }
+  header .task, header .tag, header .ib, header .speed button, #stepNow .stxt span, #status span, #status .muted, #status h3 { color: #fff; }
+  header .ib, header .speed, #btnShow, #hint, #hint.idle { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.28); border-radius: 999px; backdrop-filter: blur(6px); box-shadow: none; }
+  header .ib:hover, #btnShow:hover { background: rgba(255,255,255,.24); }
+  header .speed button { border-radius: 999px; min-height: 36px; }
+  header .speed button.on, header .ib.fin, header .ib.fin:hover { background: rgba(255,255,255,.9); color: #10161b; text-shadow: none; }
+  #btnShow { color: #fff; padding: 0 18px; text-shadow: inherit; }
+  #hint.bad { background: rgba(150,30,30,.55); border-color: var(--bad); }
+  #startModal .who { grid-template-columns: minmax(0,1.6fr) minmax(0,.7fr) auto; }
+  #startModal .who input { min-width: 0; }
+  #startModal { background: transparent; }
+  #startModal .card { background: rgba(19,26,32,.34); border-color: rgba(255,255,255,.28); backdrop-filter: blur(14px); text-shadow: 0 1px 3px rgba(0,0,0,.8); }
+  #startModal h2, #startModal .how, #startModal .lab small, #startModal .mode span, #startModal .src { color: #fff; }
+  #startModal .lab, #startModal .mode, #startModal .btn, #startModal .who input { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.25); }
+  #startModal .who input::placeholder { color: rgba(255,255,255,.8); }
+  #startModal .lab.on { background: rgba(255,255,255,.9); border-color: #fff; color: #10161b; text-shadow: none; }
+  #startModal .lab.on small { color: #3a4650; }
+  body:has(#startModal:not(.hidden)) :is(header, #status, #stepNow, #hint, #btnUi) { visibility: hidden; }
 </style>
 </head>
 <body>
