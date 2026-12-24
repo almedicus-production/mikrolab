@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { V, EQ, clamp, smooth } from './geo.js';
 import { tween, wait, moveTo, moveTip, dirQ } from './anim.js';
 import { items, world, POS, lamp, lampTip, FLAME, tubes, TUBE, slide, SL, tray, BRIDGE, stainTray, stagePos, stageQ, micro, match, paper, wireMat, setGlow } from './props.js';
-import { hold, letGo, hands, plugPose, loopForPlug } from './hands.js';
+import { hold, letGo, setPose, hands, plugPose, PLUG } from './hands.js';
 import { emit, drop, splash, setStream, setLamp, fxState, matchFlame } from './fx.js';
 import { sfx, loop as sloop } from './audio.js';
 import { frameShot, endShot } from './cam.js';
@@ -27,20 +27,23 @@ export function gripOf(id, low) { // low — probirka shtativdan chiqqach, pastr
   if (id === 'slide') return { obj: it.obj, at: V(.030, .0006, 0), pose: 'slide' };
   if (id === 'paper') return { obj: it.obj, at: V(.034, .0007, .019), pose: 'paper' };
   if (id === 'wash') return { obj: it.obj, at: V(0, .056, 0), axis: UP, pose: 'wash', home: home(V(.75, .25, .6)) };
-  if (id.startsWith('b_')) return { obj: it.obj, at: V(0, it.pinchY, 0), axis: UP, pose: it.small ? 'dropS' : 'drop', home: home(id === 'b_oil' ? V(.8, .4, .5) : V(.35, .45, .85)) };
-  if (id.startsWith('tube')) return { obj: it.obj, at: V(0, low ? .092 : .126, 0), axis: UP, pose: 'tube', home: home(V(-.45, .10, .9)) };
+  if (id.startsWith('b_')) return { obj: it.obj, at: V(0, it.pinchY, 0), axis: UP, pose: (it.small ? 'dropS' : 'drop') + (S.plug != null ? 'plug' : ''), home: home(id === 'b_oil' ? V(.8, .4, .5) : V(.35, .45, .85)) };
+  if (id.startsWith('tube')) return { obj: it.obj, at: V(0, low ? .066 : .126, 0), axis: UP, pose: 'tube', dir: low ? V(-1, -.62, -.30) : undefined, home: home(V(-.45, .10, .9)) };
 }
 const LOOP_AT = .168, capGrip = { at: V(0, .0395, 0), axis: UP, pose: 'cap', dir: V(1, .35, .25) }, matchGrip = { at: V(0, .038, 0), axis: UP, pose: 'match', dir: V(.7, .95, -.12) }, plugGrip = { at: V(0, .012, 0), axis: UP, pose: 'plug', dir: V(1, .45, .10) };
-export const HOLD_POS = V(.10, .125, .235);                              // bo'sh turgandagi joy
+const REST1 = V(.10, .125, .235), REST2 = V(.03, .125, .225);
+export const HOLD_POS = REST1.clone();                                   // o'ng qo'ldagi narsa bo'sh turgandagi joy (chap qo'lda probirka bo'lsa — yaqinroq)
+// narsaning tinch turgandagi o'rni
+export function restPos(id, at, out = V()) { const it = items[id]; if (id === 'wash') return out.set(at.x + .05, Math.max(.04, at.y - .05), at.z); out.copy(at); if (id === 'slide' || id === 'paper') out.y -= .012; return out.sub(V().copy(it.tip || V()).applyQuaternion(it.heldQ)); }
 const tipOf = id => items[id].tip || V();
 export const LEFT = { p: V(-.115, .085, .095), q: dirQ(.52, .80, .30) };
 const at = (p, x, y, z) => p.clone().add(V(x, y, z));
 
 export async function pickUp(id) {
   const it = items[id]; if (id === 'slide' && !S.slide) return;
-  hold('right', gripOf(id)); await wait(.26); if (id === 'slide') S.slide.where = 'hand'; S.right = id;
+  HOLD_POS.copy(S.left != null ? REST2 : REST1); hold('right', gripOf(id)); await wait(.26); if (id === 'slide') S.slide.where = 'hand'; S.right = id;
   sfx(id === 'paper' ? 'paper' : id === 'loop' ? 'metal' : id.startsWith('b_') ? 'screw' : id === 'wash' ? 'soft' : 'glass');
-  await moveTo(it.obj, at(it.obj.position, 0, it.lift || .07, .01), it.lift || id === 'paper' ? null : it.heldQ, .38); if (id === 'loop' && S.plug != null) holdPlug();
+  await moveTo(it.obj, at(it.obj.position, 0, it.lift || .07, .01), it.lift || id === 'paper' ? null : it.heldQ, .38);
 }
 export async function putDown() {
   const id = S.right, it = items[id]; 
@@ -73,10 +76,10 @@ const slideTop = () => slide.g.localToWorld(V(SL.cx, SL.H, 0));
 // ---------------- Spirtovka ----------------
 export async function lampOn() {
   const cap = lamp.cap, g = match.g; frameShot([lampTip.x + .12, .215, .50], [lampTip.x + .05, .078, .04]);
-  hold('right', { obj: cap, ...capGrip }); await wait(.42);
+  const pk = S.plug != null ? 'plug' : ''; hold('right', { obj: cap, ...capGrip, pose: 'cap' + pk }); await wait(.42);
   await moveTo(cap, lamp.capOn.clone().add(V(0, .035, 0)), null, .28); sfx('glass'); await moveTo(cap, lamp.capOff.clone().add(V(0, .015, 0)), null, .34, .01); await moveTo(cap, lamp.capOff, null, .16); sfx('glass'); letGo('right'); await wait(.22);
   // gugurt
-  const b = match.box; g.visible = true; g.quaternion.copy(dirQ(.85, .62, .30)); g.position.copy(b.localToWorld(V(-.018, .009, .021))); hold('right', { obj: g, ...matchGrip }); await wait(.28);
+  const b = match.box; g.visible = true; g.quaternion.copy(dirQ(.85, .62, .30)); g.position.copy(b.localToWorld(V(-.018, .009, .021))); hold('right', { obj: g, ...matchGrip, pose: 'match' + pk }); await wait(.28);
   sfx('strike'); await moveTo(g, b.localToWorld(V(.026, .010, .021)), null, .24); matchFlame.o.visible = true; matchFlame.m.uniforms.k.value = .1; await tween(.25, k => { matchFlame.m.uniforms.k.value = .1 + k * .9; matchFlame.o.position.copy(g.position); g.position.y += .0012; });
   const F = at(lampTip, .004, .003, .004), p0 = g.position.clone(); await tween(.55, k => { const e = smooth(k); g.position.lerpVectors(p0, F, e); g.position.y += Math.sin(e * Math.PI) * .03; matchFlame.o.position.copy(g.position); });
   setLamp(true); S.lamp = true; S.f.lit = true; sfx('puff'); sloop('flame', true); await wait(.3);
@@ -99,33 +102,42 @@ export async function flameLoop() {
   Object.assign(S.loop, { sterile: true, culture: null, dirty: false, contam: false }); await moveTip(o, V(), at(T, .05, .02, .07), items.loop.heldQ, .35); endShot(.35);
 }
 const blob = () => items.loop.obj.userData.blob;
-// Paxta tiqin: o'ng qo'l uni sug'urib oladi va probirka ochiq turganda qo'yib yubormaydi (qovuzloq bo'lsa — jimjiloqda)
+// Paxta tiqin. O'ng qo'lda narsa bo'lsa, u joyidan qimirlamaydi: chap qo'l probirka og'zini jimjiloqqa olib keladi,
+// jimjiloq tiqinni ushlab qoladi (yopishda — aksincha). O'ng qo'l bo'sh bo'lsa, tiqinni o'zi sug'uradi.
 const _pp = V(), _pq = new THREE.Quaternion();
-function holdPlug() { const pl = S.plugObj, R = hands.right.h.root; plugPose(_pp, _pq); R.attach(pl); pl.position.copy(R.worldToLocal(_pp)); pl.quaternion.copy(R.quaternion).invert().multiply(_pq); pl.visible = true; }
+function holdPlug() { const pl = S.plugObj; hands.right.h.root.add(pl); pl.quaternion.setFromUnitVectors(UP, V().copy(PLUG.a).normalize()); pl.position.copy(PLUG.c).sub(V().copy(PLUG.at).applyQuaternion(pl.quaternion)); pl.scale.setScalar(1); pl.visible = true; }
+function seatPlug(o) { const pl = S.plugObj; o.add(pl); pl.position.set(0, TUBE.L, 0); pl.quaternion.identity(); pl.scale.setScalar(1); pl.visible = true; S.plug = null; S.plugObj = null; sfx('cork'); }
+// probirka og'zi jimjiloqdagi tiqin ostida turishi kerak bo'lgan holat
+function atFinger() { hands.right.h.root.updateMatrixWorld(true); plugPose(_pp, _pq); const u = V(0, 1, 0).applyQuaternion(_pq); return { u, q: dirQ(u.x, u.y, u.z), p: _pp.clone().addScaledVector(u, -TUBE.L) }; }
 const mouth = o => { o.updateMatrixWorld(true); return { p: o.localToWorld(V(0, TUBE.L, 0)), u: V(0, 1, 0).transformDirection(o.matrixWorld), q: o.getWorldQuaternion(new THREE.Quaternion()) }; };
+const basePose = () => S.right === 'loop' ? 'pen' : items[S.right].small ? 'dropS' : 'drop';
+const shotAt = c => frameShot([c.x + .03, c.y + .10, c.z + .44], [c.x + .015, c.y - .012, c.z]);
+const shotHands = f => shotAt(f.p.clone().addScaledVector(f.u, TUBE.L).add(V(-.035, -.01, 0)));
 async function pullPlug(i) {
-  const o = items['tube' + i].obj, pl = o.userData.plug, m = mouth(o), grip = m.p.clone().addScaledVector(m.u, .010);
-  if (S.right === 'loop') {
-    const L = items.loop.obj, t = loopForPlug(grip, m.u, V(.72, .2, .78), LOOP_AT), off = V(.05, .03, .03), sp = { ...gripOf('loop'), dir: t.dir, home: null }; hold('right', { ...sp, pose: 'pen' });
-    await moveTo(L, t.p.clone().add(off), t.q, .5); await moveTo(L, t.p, null, .28); hold('right', { ...sp, pose: 'penplug' }); await wait(.22); S.plug = i; S.plugObj = pl; hands.right.h.root.attach(pl); sfx('cork'); // tiqin qo'l bilan birga ketadi
-    await moveTo(L, t.p.clone().addScaledVector(m.u, .045), null, .30); await moveTo(L, t.p.clone().addScaledVector(m.u, .06).add(V(.09, .02, .03)), items.loop.heldQ, .4); hold('right', { ...sp, pose: 'penplug', dir: undefined }); holdPlug();
+  const o = items['tube' + i].obj, pl = o.userData.plug;
+  if (S.right) {
+    const f = atFinger(), b = basePose(); shotHands(f); setPose('right', b + 'open'); await moveTo(o, f.p.clone().addScaledVector(f.u, -.06).add(V(0, 0, -.02)), f.q, .55); await moveTo(o, f.p, null, .34); setPose('right', b + 'plug'); await wait(.26);
+    S.plug = i; S.plugObj = pl; holdPlug(); sfx('cork'); await moveTo(o, f.p.clone().addScaledVector(f.u, -.045), null, .32); await moveTo(o, LEFT.p, LEFT.q, .5);
   } else {
-    hold('right', { obj: pl, ...plugGrip }); await wait(.42); world.attach(pl); S.plug = i; S.plugObj = pl; sfx('cork'); await moveTo(pl, grip.clone().addScaledVector(m.u, .035), null, .3); await moveTo(pl, grip.clone().add(V(.10, .07, .05)), null, .35); hands.right.h.root.attach(pl); letGo('right'); await wait(.2);
+    await moveTo(o, LEFT.p, LEFT.q, .5, .01); const m = mouth(o), grip = m.p.clone().addScaledVector(m.u, .010);
+    hold('right', { obj: pl, ...plugGrip }); await wait(.42); world.attach(pl); S.plug = i; S.plugObj = pl; sfx('cork'); await moveTo(pl, grip.clone().addScaledVector(m.u, .035), null, .3); await moveTo(pl, grip.clone().add(V(.10, .07, .05)), null, .35); hands.right.h.root.attach(pl); letGo('right'); await wait(.32); holdPlug();
   }
 }
 async function pushPlug(i) {
-  const o = items['tube' + i].obj, pl = S.plugObj, m = mouth(o), grip = m.p.clone().addScaledVector(m.u, .010), seat = () => { o.attach(pl); pl.position.set(0, TUBE.L, 0); pl.quaternion.identity(); pl.scale.setScalar(1); pl.visible = true; S.plug = null; S.plugObj = null; sfx('cork'); };
-  if (S.right === 'loop') {
-    const L = items.loop.obj, t = loopForPlug(grip, m.u, V(.72, .2, .78), LOOP_AT), sp = { ...gripOf('loop'), dir: t.dir, home: null }; hold('right', { ...sp, pose: 'penplug' }); await moveTo(L, t.p.clone().addScaledVector(m.u, .05), t.q, .6, .01); await wait(.12); await moveTo(L, t.p, null, .32); seat(); hold('right', { ...sp, pose: 'pen' }); await wait(.18);
-    await moveTo(L, t.p.clone().add(V(.06, .03, .03)), null, .3); hold('right', { ...gripOf('loop'), pose: 'pen' });
+  const o = items['tube' + i].obj, pl = S.plugObj;
+  if (S.right) {
+    const f = atFinger(), b = basePose(); shotHands(f); await moveTo(o, f.p.clone().addScaledVector(f.u, -.06).add(V(0, 0, -.02)), f.q, .55); await moveTo(o, f.p, null, .32); seatPlug(o); setPose('right', b + 'open'); await wait(.22);
+    await moveTo(o, f.p.clone().addScaledVector(f.u, -.055), null, .32); setPose('right', b);
   } else {
-    world.attach(pl); pl.visible = true; pl.position.copy(m.p).add(V(.10, .07, .05)); pl.quaternion.copy(m.q); hold('right', { obj: pl, ...plugGrip }); await wait(.3); await moveTo(pl, m.p.clone().addScaledVector(m.u, .035), m.q, .4); await moveTo(pl, m.p, null, .25); seat(); hold('right', { obj: pl, ...plugGrip }); await wait(.08); letGo('right'); await wait(.2);
+    shotMouth(); const m = mouth(o); world.attach(pl); pl.scale.setScalar(1); pl.visible = true; pl.position.copy(m.p).add(V(.10, .07, .05)); pl.quaternion.copy(m.q); hold('right', { obj: pl, ...plugGrip }); await wait(.3); await moveTo(pl, m.p.clone().addScaledVector(m.u, .035), m.q, .4); await moveTo(pl, m.p, null, .25); seatPlug(o); hold('right', { obj: pl, ...plugGrip }); await wait(.08); letGo('right'); await wait(.2);
   }
 }
+const withTube = id => id === 'loop' || id.startsWith('b_');               // chap qo'lda probirka turganda o'ng qo'lda ushlash mumkin bo'lgan narsalar
 export async function takeTube(i) {
-  const it = items['tube' + i], o = it.obj; hold('left', gripOf('tube' + i)); await wait(.36); S.left = i; sfx('glass'); await moveTo(o, at(o.position, 0, .145, .01), null, .42); hold('left', gripOf('tube' + i, true)); shotMouth(); await moveTo(o, LEFT.p, LEFT.q, .5, .01); await pullPlug(i); endShot(.3);
+  const it = items['tube' + i], o = it.obj; HOLD_POS.copy(REST2); if (S.right) moveTo(items[S.right].obj, restPos(S.right, HOLD_POS), items[S.right].heldQ, .6); // o'ng qo'l ish joyiga keladi va shu yerda qoladi
+  hold('left', gripOf('tube' + i)); await wait(.36); S.left = i; sfx('glass'); await moveTo(o, at(o.position, 0, .145, .01), null, .42); hold('left', gripOf('tube' + i, true)); if (!S.right) shotMouth(); await pullPlug(i); endShot(.3);
 }
-const shotMouth = () => { const c = LEFT.p.clone().add(V(0, TUBE.L, 0).applyQuaternion(LEFT.q)); frameShot([c.x + .03, c.y + .10, c.z + .44], [c.x + .015, c.y - .012, c.z]); };
+const shotMouth = () => shotAt(LEFT.p.clone().add(V(0, TUBE.L, 0).applyQuaternion(LEFT.q)));
 export async function flameTube() {
   const i = S.left, o = items['tube' + i].obj, tb = S.tubes[i], q = dirQ(.72, .62, .25), m = V(0, TUBE.L - .002, 0).applyQuaternion(q); shotLamp();
   for (let p = 0; p < 2; p++) { await moveTo(o, at(FLAME, -.022, -.002, 0).sub(m), q, p ? .28 : .55, p ? 0 : .02); await tween(.42, k => { o.position.copy(at(FLAME, -.022 + .034 * smooth(k), -.002, 0).sub(m)); o.rotateY(.02); }); }
@@ -144,7 +156,7 @@ export async function takeCulture() {
 }
 export async function returnTube() {
   const i = S.left, it = items['tube' + i], o = it.obj, tb = S.tubes[i]; if (tb.taken && !tb.flamedClose) violate('tubeClose', `Probirka og'zi yopishdan oldin alangadan o'tkazilmadi.`);
-  shotMouth(); await pushPlug(i); endShot(0); hold('left', gripOf('tube' + i)); await moveTo(o, at(it.home, 0, .145, .01), it.homeQ, .5, .02);
+  await pushPlug(i); endShot(0); hold('left', gripOf('tube' + i)); await moveTo(o, at(it.home, 0, .145, .01), it.homeQ, .5, .02);
   await moveTo(o, it.home, null, .4); sfx('wood'); S.left = null; letGo('left'); if (tb.taken) S.f.tubeReturned = true; tb.flamedOpen = tb.flamedClose = tb.taken = false;
 }
 export async function loopOnSlide() {
@@ -227,11 +239,12 @@ async function reagentOnFlame(id) { const o = items[id].obj; shotLamp(); await m
 
 // ---------------- Qoidalar: id ga tegilsa nima bo'ladi ----------------
 export function resolve(id) {
-  if (!id) return null; const R = S.right, L = S.left, sl = S.slide, bad = msg => ({ label: msg, bad: true, run: () => ui.toast(msg) }), need = () => bad(`Avval spirtovkani yoqing`);
+  if (!id) return null; const R = S.right, L = S.left, sl = S.slide, bad = msg => ({ label: msg, bad: true, run: () => ui.toast(msg) }), need = () => bad(`Avval spirtovkani yoqing`), both = () => bad(`Avval chap qo'ldagi probirkani shtativga qo'ying: shtativga teging`);
+  if (id === 'rack') return L != null ? { label: `Probirkani yopib, shtativga qo'yish`, run: returnTube } : null;
   if (R && id === R) return { label: `${name(R)} — joyiga qo'yish`, run: putDown };
   if (id === 'bench') return R ? { label: `${name(R)} — joyiga qo'yish`, run: putDown } : null;
   if (id === 'lamp') {
-    if (L != null && (!R || R === 'loop')) { const tb = S.tubes[L]; if (!S.lamp) return need(); if (!R || (!tb.taken && !tb.flamedOpen) || (tb.taken && !tb.flamedClose)) return { label: `Probirka og'zini alangadan o'tkazish`, run: flameTube }; }
+    if (L != null && (!R || R === 'loop')) { const tb = S.tubes[L]; if (!S.lamp) return R ? need() : { label: `Spirtovkani yoqish`, run: lampOn }; if (!R || (!tb.taken && !tb.flamedOpen) || (tb.taken && !tb.flamedClose)) return { label: `Probirka og'zini alangadan o'tkazish`, run: flameTube }; }
     if (R === 'loop') return S.lamp ? { label: `Qovuzloqni alangada qizarguncha cho'g'lantirish`, run: flameLoop } : need();
     if (R === 'slide') return S.lamp ? { label: `Oynachani alangadan o'tkazish`, run: flameSlide } : need();
     if (R === 'b_alc') return S.lamp ? { label: `Spirtni alangaga yaqinlashtirish`, run: () => fireSpirit(false) } : bad(`Bu yerda spirt kerak emas`);
@@ -241,17 +254,17 @@ export function resolve(id) {
     return S.lamp ? { label: `Spirtovkani qalpoqcha bilan o'chirish`, run: lampOff } : { label: `Spirtovkani yoqish`, run: lampOn };
   }
   if (id.startsWith('tube')) {
-    const i = +id[4]; if (L === i) { if (R === 'loop' && !S.loop.culture) return { label: `Qovuzloq bilan kultura olish`, run: takeCulture }; if (!R || R === 'loop') return { label: `Probirkani yopib, shtativga qo'yish`, run: returnTube }; return bad(`O'ng qo'lingiz band`); }
-    if (L != null) return bad(`Chap qo'lda boshqa probirka bor`); if (R && R !== 'loop') return bad(`Avval o'ng qo'ldagi narsani (${name(R)}) qo'ying`); return { label: `Probirkani chap qo'lga olish — ${S.tubes[i].label}`, run: () => takeTube(i) };
+    const i = +id[4]; if (L === i) { if (R === 'loop' && !S.loop.culture && !(S.tubes[i].taken && S.loop.dirty)) return { label: `Qovuzloq bilan kultura olish`, run: takeCulture }; return { label: `Probirkani yopib, shtativga qo'yish`, run: returnTube }; }
+    if (L != null) return bad(`Chap qo'lda boshqa probirka bor`); if (R && !withTube(R)) return bad(`Avval o'ng qo'ldagi narsani (${name(R)}) qo'ying`); return { label: `Probirkani chap qo'lga olish — ${S.tubes[i].label}`, run: () => takeTube(i) };
   }
-  if (id === 'slidebox') { if (sl) return bad(`Bitta buyum oynachasi yetarli`); if (R) return bad(`Avval o'ng qo'ldagi narsani qo'ying`); return { label: `Toza buyum oynachasini olish`, run: takeSlide }; }
+  if (id === 'slidebox') { if (sl) return bad(`Bitta buyum oynachasi yetarli`); if (R) return bad(`Avval o'ng qo'ldagi narsani qo'ying`); if (L != null) return both(); return { label: `Toza buyum oynachasini olish`, run: takeSlide }; }
   if (id === 'slide') {
-    if (!R) return { label: `Buyum oynachasini olish`, run: () => pickUp('slide') }; if (R === 'loop') return { label: S.loop.culture ? `Kulturani oynachaga surtish` : `Qovuzloqni oynachaga tekkizish`, run: loopOnSlide };
+    if (!R && L != null) return both(); if (!R) return { label: `Buyum oynachasini olish`, run: () => pickUp('slide') }; if (R === 'loop') return { label: S.loop.culture ? `Kulturani oynachaga surtish` : `Qovuzloqni oynachaga tekkizish`, run: loopOnSlide };
     if (R.startsWith('b_')) return { label: `${name(R)} tomizish`, run: () => bottleOnSlide(R) }; if (R === 'wash') return { label: `Suv bilan yuvish`, run: washSlide }; if (R === 'paper') return { label: `Filtr qog'ozda quritish`, run: blotSlide };
   }
   if (id === 'tray') { if (R === 'slide') return { label: `Oynachani shisha ko'prikchaga qo'yish`, run: () => placeSlide('bridge') }; if (sl?.where === 'bridge') return resolve('slide'); return R ? { label: `${name(R)} — joyiga qo'yish`, run: putDown } : null; }
   if (id === 'micro') { if (R === 'slide') return { label: `Oynachani mikroskop stoliga qo'yish`, run: () => placeSlide('stage') }; if (!R) return { label: `Mikroskopga qarash`, run: async () => ui.openMicro() }; if (sl?.where === 'stage') return resolve('slide'); return bad(`Qo'lingiz band`); }
-  if (items[id]) { if (R) return bad(`O'ng qo'lingiz band — avval qo'ldagi narsani (${name(R)}) qo'ying`); return { label: `${name(id)} — qo'lga olish`, run: () => pickUp(id) }; }
+  if (items[id]) { if (R) return bad(`O'ng qo'lingiz band — avval qo'ldagi narsani (${name(R)}) qo'ying`); if (L != null && !withTube(id)) return both(); return { label: `${name(id)} — qo'lga olish`, run: () => pickUp(id) }; }
   return null;
 }
 

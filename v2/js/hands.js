@@ -36,6 +36,9 @@ export const POSES = {
   // qog'oz ustidan bosish
   press: { f: [[0.816, 0.099, 0.05, 0.142], [0.69, 0.738, 0.047, 0.002], [0.888, 0.562, 0.055, 0.034], [0.9, 0.5, 0.3, -0.03]], t: [0.316, 0.4, 0.1, 0.108], c: [-0.03643, -0.07334, 0.01242], rq: [0.5979, 0.6092, 0.5005, 0.1445] },
 };
+// jimjiloq va nomsiz barmoq bo'sh bo'lgan ushlashlarda tiqin ham o'sha qo'lda turadi; 'open' — tiqinni olish/qo'yish uchun barmoqlar ochiladi
+for (const k of ['drop', 'dropS', 'cap', 'match']) POSES[k + 'plug'] = { ...POSES[k], f: [POSES[k].f[0], POSES[k].f[1], POSES.penplug.f[2], POSES.penplug.f[3]] };
+for (const k of ['pen', 'drop', 'dropS']) POSES[k + 'open'] = { ...POSES[k], f: [POSES[k].f[0], POSES[k].f[1], [.42, .75, .45, .02], [.12, .45, .35, -.04]] };
 export const PLUG = { at: V(0, .010, 0), c: V(0.00152, -0.0228, 0.03592), a: V(0.394, 0.518, -0.759) };       // tiqinning qo'ldagi o'rni
 let src = null;
 export async function loadHands() {
@@ -125,7 +128,5 @@ export function updateHands(dt) {
     _y.set(0, 1, 0).applyQuaternion(H.rootQ); const e = 1 - H.reach; H.h.root.quaternion.copy(H.rootQ); H.h.root.position.copy(H.rootP).addScaledVector(_y, e * e * .55); H.h.root.updateMatrixWorld(true);
   }
 }
-// Paxta tiqinni qo'lga biriktirish: qovuzloq bilan ishlaganda u jimjiloq va kaft orasida turadi
+// Paxta tiqinning o'ng qo'ldagi joyi (jimjiloq va kaft orasi), dunyo koordinatasida
 export function plugPose(P, Q) { const H = hands.right; Q.copy(H.h.root.quaternion).multiply(_q.setFromUnitVectors(YH, _d.copy(PLUG.a).normalize())); P.copy(PLUG.c).applyQuaternion(H.h.root.quaternion).add(H.h.root.position).sub(_d.copy(PLUG.at).applyQuaternion(Q)); }
-// Tiqin (o'qi u, tutash nuqtasi p) jimjiloqqa to'g'ri kelishi uchun qovuzloq qayerda turishi kerak
-export function loopForPlug(p, u, dir, at) { const R = quatFor(u, dir, PLUG.a), root = p.clone().sub(PLUG.c.clone().applyQuaternion(R)), a = V(...POSES.pen.a).normalize().applyQuaternion(R), g = V(...POSES.pen.c).applyQuaternion(R).add(root); return { q: new THREE.Quaternion().setFromUnitVectors(YH, a), p: g.addScaledVector(a, -at), dir: YH.clone().applyQuaternion(R) }; }

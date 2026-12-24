@@ -50,6 +50,8 @@ export default {
     const ripe = then => { const t = sl?.reagent && REAGENTS[sl.reagent].target; return t && S.time - sl.rStart < t[0] ? g(`${REAGENTS[sl.reagent].name}: ${REAGENTS[sl.reagent].show} turishi kerak — 20× bilan tezlashtiring`, null) : then; };
     const bottle = b => sl?.where !== 'bridge' ? (R === 'slide' ? g(`Oynachani lotokka qo'ying`, 'tray') : hold('slide')) : ripe(hold(b, g(`Oynachaga teging — tomiziladi`, 'slide')));
     const flame = `Spirtovka alangasiga teging — probirka og'zi kuydiriladi`;
+    // probirka hali chap qo'lda: bu bosqichlarda ikkala qo'l kerak
+    if (L != null && !R && ['degrease', 'fix', 'bridge', 'wash', 'washBlot', 'stageOil', 'view', 'off'].includes(key)) return g(`Avval chap qo'ldagi probirkani shtativga qo'ying: unga teging`, 'tube' + L);
     switch (key) {
       case 'lamp': return hold(null, g(`Spirtovkaga teging`, 'lamp'));
       case 'degrease': return !sl ? hold(null, g(`Oynachalar qutisiga teging`, 'slidebox')) : hold('slide', g(`Endi spirtovka alangasiga teging`, 'lamp'));

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import * as D from './room-data.js';
 import * as T from './textures.js';
 import { M, std, phys, glass, liquid } from './materials.js';
-import { scene, camera, renderer, Q, onTier, before, applyTaps } from './engine.js';
+import { scene, camera, renderer, Q, onTier, before } from './engine.js';
 
 export const room = new THREE.Group(); scene.add(room);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -96,7 +96,7 @@ export async function buildRoom(onProgress = () => {}) {
   sun.position.copy(SUN_VIS).multiplyScalar(1.6); sun.target.position.set(0.02, 0, .02); sun.castShadow = true;
   const c = sun.shadow.camera; c.left = -.72; c.right = .72; c.top = .52; c.bottom = -.52; c.near = .6; c.far = 2.6; sun.shadow.bias = -.0006; sun.shadow.normalBias = .0009; sun.shadow.radius = .55;
   scene.add(sun, sun.target);
-  onTier.push(q => { sun.shadow.mapSize.set(q.shadow, q.shadow); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } sun.shadow.radius = q.taps ? .55 : 1.6; });
+  onTier.push(q => { if (sun.shadow.mapSize.x !== q.shadow) { sun.shadow.mapSize.set(q.shadow, q.shadow); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } sun.shadow.radius = q.taps ? q.taps * 100 + .55 : 1.6; });
   setupMirror();
 }
 

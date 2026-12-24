@@ -42,12 +42,13 @@ const _v = V();
 export function setLamp(on) { fxState.lit = on; if (on) { flame.o.visible = true; flame.m.uniforms.k.value = .15; } }
 
 // ---------------- Zarrachalar ----------------
-const parts = [];
+// Spraytlar hovuzda qayta ishlatiladi: har safar yangi material (va u bilan shader) yaratilmaydi
+const parts = [], pool = Array.from({ length: 48 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puff(), transparent: true, opacity: 0, depthWrite: false })); s.visible = false; s.scale.setScalar(.001); s.renderOrder = 6; scene.add(s); return s; });
 export function emit(type, pos, n = 8) {
   const fire = type === 'fire', steam = type === 'steam';
   for (let i = 0; i < n; i++) {
-    const m = new THREE.SpriteMaterial({ map: puff(), color: fire ? new THREE.Color(5, 1.6, .3) : steam ? 0xffffff : 0x5d6064, transparent: true, opacity: 0, depthWrite: false, rotation: rand(0, 6.3), blending: fire ? THREE.AdditiveBlending : THREE.NormalBlending }), s = new THREE.Sprite(m);
-    s.position.copy(pos).add(V(rand(-.005, .005), 0, rand(-.005, .005))); s.scale.setScalar(.001); s.renderOrder = 6; scene.add(s);
+    const s = pool.pop(); if (!s) return; const m = s.material; if (fire) m.color.setRGB(5, 1.6, .3); else m.color.setHex(steam ? 0xffffff : 0x5d6064); m.opacity = 0; m.rotation = rand(0, 6.3); m.blending = fire ? THREE.AdditiveBlending : THREE.NormalBlending; s.visible = true;
+    s.position.copy(pos).add(V(rand(-.005, .005), 0, rand(-.005, .005))); s.scale.setScalar(.001);
     parts.push({ s, type, age: -i * (fire ? .02 : .07), life: fire ? rand(.5, .95) : steam ? rand(1, 1.7) : rand(2.2, 3.4), vel: V(rand(-.012, .012), fire ? rand(.14, .24) : rand(.045, .08), rand(-.01, .01)), s0: fire ? .022 : .011, grow: fire ? .06 : .10, spin: rand(-.6, .6) });
   }
 }
@@ -65,8 +66,8 @@ export function splash(pos, color, n = 6, k = 1) { const clear = new THREE.Color
 // ---------------- Suv oqimi ----------------
 const strM = new THREE.ShaderMaterial({ uniforms: { t: { value: 0 }, a: { value: 1 } }, vertexShader: 'varying vec2 vUv; varying vec3 vN,vE; uniform float t; void main(){ vUv=uv; vec3 p=position+normal*(sin(uv.x*46.-t*40.)*.00022+sin(uv.x*19.-t*27.+uv.y*6.283)*.0003)*smoothstep(0.,.3,uv.x); vec4 m=modelViewMatrix*vec4(p,1.); vN=normalMatrix*normal; vE=-m.xyz; gl_Position=projectionMatrix*m; }',
   fragmentShader: 'varying vec2 vUv; varying vec3 vN,vE; uniform float t,a; void main(){ float f=1.-abs(dot(normalize(vN),normalize(vE))); float s=pow(max(0.,sin(vUv.y*6.283+vUv.x*17.-t*30.)),10.)*.8; float al=(.13+.55*f*f)*a; gl_FragColor=vec4(vec3(.75,.86,.94)*(al*.9)+vec3(1.)*(s*.5+pow(f,3.)*.5)*a,al); }', transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, side: THREE.DoubleSide });
-let stream = null;
-export function setStream(from, dir, to) { if (stream) { scene.remove(stream); stream.geometry.dispose(); stream = null; } if (!from) return; const c = new THREE.QuadraticBezierCurve3(from, from.clone().addScaledVector(dir, from.distanceTo(to) * .45), to); stream = new THREE.Mesh(new THREE.TubeGeometry(c, 24, .0013, 10), strM); stream.renderOrder = 4; scene.add(stream); }
+const stream = new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(V(), V(0, -.01, 0), V(0, -.02, 0)), 24, .0013, 10), strM); stream.renderOrder = 4; stream.visible = false; stream.frustumCulled = false; scene.add(stream);
+export function setStream(from, dir, to) { stream.visible = !!from; if (!from) return; const c = new THREE.QuadraticBezierCurve3(from, from.clone().addScaledVector(dir, from.distanceTo(to) * .45), to); const g = new THREE.TubeGeometry(c, 24, .0013, 10); for (const k of ['position', 'normal']) { const a = stream.geometry.attributes[k]; a.array.set(g.attributes[k].array); a.needsUpdate = true; } }
 
 // ---------------- Belgi halqasi (tanlangan / kerakli narsa ostida) ----------------
 const ringT = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.strokeStyle = '#fff'; g.lineWidth = 7; g.shadowColor = '#fff'; g.shadowBlur = 14; g.beginPath(); g.arc(128, 128, 104, 0, 7); g.stroke(); return new THREE.CanvasTexture(c); })();
@@ -79,6 +80,6 @@ export function stepFx(dt, t) {
   const fl = fxState.lit ? F.k.value * (1 + Math.sin(t * 23) * .08 + Math.sin(t * 7.3) * .07 + Math.sin(t * 41) * .04) : 0; flameLight.intensity = fl * .16 + fxState.flash * 1.6; glow.material.opacity = fl * .16 + fxState.flash * .7; glow.visible = glow.material.opacity > .01;
   fxState.flash = Math.max(0, fxState.flash - dt * 1.3); fxState.shake = Math.max(0, fxState.shake - dt * 1.5);
   if (fxState.lit) { _v.copy(lampTip); _v.y += .10; _v.project(camera); const d = camera.position.distanceTo(lampTip); post.haze.value.set(_v.x * .5 + .5, _v.y * .5 + .5, .085 / d, 1); } else post.haze.value.w = 0;
-  for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.age += dt; if (p.age < 0) continue; const k = p.age / p.life; if (k >= 1) { scene.remove(p.s); p.s.material.dispose(); parts.splice(i, 1); continue; }
+  for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.age += dt; if (p.age < 0) continue; const k = p.age / p.life; if (k >= 1) { p.s.visible = false; pool.push(p.s); parts.splice(i, 1); continue; }
     p.vel.x += Math.sin(p.age * 5 + p.spin * 9) * dt * .05; p.s.position.addScaledVector(p.vel, dt); p.s.scale.setScalar(p.s0 + p.grow * k); p.s.material.rotation += p.spin * dt; p.s.material.opacity = p.type === 'fire' ? (1 - k) * .8 : (k < .12 ? k / .12 : (1 - (k - .12) / .88) ** 1.4) * (p.type === 'smoke' ? .55 : .34); }
 }

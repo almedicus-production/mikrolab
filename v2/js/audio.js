@@ -1,7 +1,8 @@
 // Barcha tovushlar kodda sintez qilinadi (tashqi audio fayl yo'q).
-let ac, master, noiseBuf; const loops = {}; export let muted = false;
+let ac, master, noiseBuf = null; try { noiseBuf = new AudioBuffer({ length: 88200, sampleRate: 44100 }); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } catch (e) { /* ovozsiz */ }
+const loops = {}; export let muted = false;
 function ctx() {
-  if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .8; const c = ac.createDynamicsCompressor(); master.connect(c).connect(ac.destination); noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .8; const c = ac.createDynamicsCompressor(); master.connect(c).connect(ac.destination); }
   if (ac.state === 'suspended') ac.resume(); return ac;
 }
 export function mute(v) { muted = v; if (master) master.gain.value = v ? 0 : .8; }

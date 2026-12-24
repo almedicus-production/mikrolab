@@ -27,13 +27,17 @@ const store = (k, v) => { try { if (v === undefined) return localStorage.getItem
 const url = new URLSearchParams(location.search); let qmode = url.get('q') ?? store('mikrolab2_q') ?? 'auto';
 function setQ(m, first) {
   qmode = String(m); if (!first) store('mikrolab2_q', qmode);
-  if (qmode === 'auto') { let t = first ? 2 : E.Q.tier; E.setTier(t); E.applyTaps(E.scene); if (first) for (; t > 0; t--) { E.setTier(t); E.applyTaps(E.scene); snap(); E.renderer.shadowMap.needsUpdate = true; const ms = E.benchFrame(2); if (ms < 15) break; } E.setTier(t); }
-  else E.setTier(+qmode); E.applyTaps(E.scene); shadowT = .5; document.querySelectorAll('#qseg button').forEach(b => b.classList.toggle('on', b.dataset.q === qmode)); $('qinfo').textContent = qmode === 'auto' ? `Kompyuterga moslashadi. Hozir: ${E.Q.name}` : '';
+  if (qmode === 'auto') { let t = first ? 2 : E.Q.tier; if (first) for (; t > 0; t--) { E.setTier(t); if (E.benchFrame(3) < 12) break; } E.setTier(t); }
+  else E.setTier(+qmode); shadowT = .5; document.querySelectorAll('#qseg button').forEach(b => b.classList.toggle('on', b.dataset.q === qmode)); qinfo();
 }
-let shadowT = 1; setQ(qmode, true); await prog(1);
+const qinfo = () => { $('qinfo').textContent = qmode === 'auto' ? `Kompyuterga moslashadi. Hozir: ${E.Q.name}` : ''; };
+let shadowT = 1; E.setTier(2); snap(); await E.warmUp(); await prog(.95); setQ(qmode, true); await prog(1);
 document.querySelectorAll('#qseg button').forEach(b => b.onclick = () => setQ(b.dataset.q));
-// ish paytida kadrlar tezligi pasaysa, sifat sekin-asta tushadi
-let slow = 0, fast = 0; function adapt(dt) { if (qmode !== 'auto' || document.hidden || S.scopeOpen) return; slow = dt > .036 ? slow + dt : Math.max(0, slow - dt * 2); if (slow > 3.5) { slow = 0; if (E.Q.tier > 0) E.setTier(E.Q.tier - 1); else if (E.Q.scale > E.minScale() + .01) E.setTier(0, Math.max(E.minScale(), E.Q.scale - .12)); E.applyTaps(E.scene); shadowT = .5; $('qinfo').textContent = `Kompyuterga moslashadi. Hozir: ${E.Q.name}`; } }
+// Ish paytida kadrlar uzoq vaqt sekin bo'lsa, sifat bir pog'ona tushadi — faqat harakatlar orasida, bitta-yarimta sakrash hisobga olinmaydi va qayta ko'tarilmaydi
+let slow = 0, calm = 0; function adapt(dt) {
+  if (qmode !== 'auto' || document.hidden || S.scopeOpen) return; calm -= dt; if (dt > .25) return; slow = dt > .030 ? slow + dt : Math.max(0, slow - dt * 2); if (slow < 3 || S.busy || calm > 0) return; slow = 0; calm = 8;
+  if (E.Q.tier > 0) E.setTier(E.Q.tier - 1); else if (E.Q.scale > E.minScale() + .01) E.setTier(0, Math.max(E.minScale(), E.Q.scale - .2)); else return; shadowT = .5; qinfo();
+}
 
 // ---------------- Mikroskop oynasi ----------------
 const micro = new MicroscopeView($('mcv'), {
@@ -52,7 +56,7 @@ $('mAnswer').onclick = () => { const v = [...document.querySelectorAll('#mQuiz i
 // ---------------- Boshlash ----------------
 function setSpeed(n) { S.scale = n; document.querySelectorAll('[data-speed]').forEach(b => b.classList.toggle('on', +b.dataset.speed === n)); } document.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => { setSpeed(+b.dataset.speed); sfx('click'); });
 function start(mode) {
-  resetState(); resetUI(); S.mode = mode; S.lab = lab.id; S.tubes = lab.tubes(mode === 'exam'); P.buildTubes(S.tubes); E.applyTaps(E.scene); measure(); document.body.className = mode === 'exam' ? 'exam' : 'train';
+  resetState(); resetUI(); S.mode = mode; S.lab = lab.id; S.tubes = lab.tubes(mode === 'exam'); P.buildTubes(S.tubes); occList(); measure(); document.body.className = mode === 'exam' ? 'exam' : 'train';
   $('task').innerHTML = `${lab.no} · ${lab.title}<em>${mode === 'exam' ? 'Imtihon' : 'Mashq'}</em>`; $('mQuiz').innerHTML = lab.quiz.map(([v, t, g]) => `<label><input type="checkbox" value="${v}"><span>${t}${g && mode === 'train' ? ` <small>(${g})</small>` : ''}</span></label>`).join('');
   intro.on = false; resetView(); setSpeed(1); sfx('ok'); shadowT = 1; refresh(lab); if (mode === 'exam') ui.toast(`Imtihon boshlandi. Ko'rsatmalar yo'q — ishni xotiradan bajaring.`);
 }
@@ -79,12 +83,12 @@ show.onclick = showMe;
 
 // ---------------- Asosiy sikl ----------------
 // jihozlarning stoldagi yumshoq soyasi (sfera-okklyuziya)
-const occSrc = []; P.world.children.forEach(o => { const c = o.userData.occ || P.items[o.userData.id]?.occ; if (c) occSrc.push([o, c[0], c[1]]); }); occSrc.push([P.slide.g, .017, -.004]); const wp = V();
+const occSrc = []; function occList() { occSrc.length = 0; P.world.children.forEach(o => { const c = o.userData.occ || P.items[o.userData.id]?.occ; if (c) occSrc.push([o, c[0], c[1]]); }); occSrc.push([P.slide.g, .017, -.004]); } occList(); const wp = V();
 function stepOcc() { let n = 0; for (const [o, r, h] of occSrc) { if (n >= 20) break; if (!o.visible) { OCC[n++].w = 0; continue; } o.getWorldPosition(wp); const lift = Math.max(0, wp.y - .02); OCC[n++].set(wp.x, wp.y + h, wp.z, r / (1 + lift * 8)); } while (n < 20) OCC[n++].w = 0; }
-const clock = new THREE.Clock(); let T = 0, uiT = 0, pending = false, frames = 0;
+const clock = new THREE.Clock(); let tick = false, T = 0, uiT = 0, pending = false, frames = 0;
 function step(dt) { T += dt; const sim = S.lab && !S.finished ? dt * S.scale : 0; S.time += sim; stepTweens(dt); stepLab(dt, sim); stepInteract(dt, performance.now() / 1000); updateHands(dt); stepCam(dt, T); stepFx(dt, T); const N = P.micro.nose; N.rotation.y += (P.micro.target - N.rotation.y) * Math.min(1, dt * 7); P.drawTimer(S.time); if (S.lab && (uiT += dt) > .12) { uiT = 0; refresh(lab); } }
 function frame() {
-  const raw = clock.getDelta(), dt = Math.min(.05, raw); step(dt); if (S.busy || S.right || S.left != null || shadowT > 0) { E.renderer.shadowMap.needsUpdate = true; shadowT -= dt; }
+  const raw = clock.getDelta(), dt = Math.min(.05, raw); step(dt); if (S.busy || shadowT > 0 || ((S.right || S.left != null) && (tick = !tick))) { E.renderer.shadowMap.needsUpdate = true; shadowT -= dt; }
   if (!S.scopeOpen && !window.__nodraw) { stepOcc(); E.render(T); if (frames++ > 20) adapt(raw); } if (S.lab) stepTimer(lab); next();
 }
 // yashirin oynada rAF to'xtaydi — harakatlar osilib qolmasligi uchun taymer ham bor
