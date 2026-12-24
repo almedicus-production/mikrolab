@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MikroLab — virtual mikrobiologiya laboratoriyasi</title>
+<meta name="description" content="Realistik 3D virtual laboratoriya: surtma tayyorlash, Gram usulida bo'yash va immersion mikroskopiya.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234a2391' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 21h12M9 17h6M10 3l4 1-2.5 9-4-1zM14 8a6 6 0 0 1 1 11'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
+</head>
+<body class="start">
+<canvas id="c"></canvas>
+<div id="load"><div class="brand">Mikro<b>Lab</b></div><i><u></u></i><span>Laboratoriya tayyorlanmoqda</span></div>
+
+<header>
+  <div class="brand">Mikro<b>Lab</b></div>
+  <div class="task" id="task"></div>
+  <span class="sp"></span>
+  <div class="glass clock" title="Laboratoriya vaqti"><span data-i="clock"></span><b id="clock">0:00</b></div>
+  <div class="glass seg" id="speed" role="group" aria-label="Vaqt tezligi"><button data-speed="1" class="on">1×</button><button data-speed="5">5×</button><button data-speed="20">20×</button></div>
+  <button class="glass rb" id="btnSteps" data-i="list" title="Ish tartibi" aria-label="Ish tartibi"></button>
+  <button class="glass rb" id="btnView" data-i="reset" title="Umumiy ko'rinish" aria-label="Umumiy ko'rinish"></button>
+  <button class="glass rb" id="btnMute" title="Ovoz" aria-label="Ovoz"></button>
+  <button class="glass rb" id="btnGear" data-i="gear" title="Tasvir sifati" aria-label="Tasvir sifati"></button>
+  <button class="glass rb" id="btnRestart" data-i="restart" title="Qaytadan boshlash" aria-label="Qaytadan boshlash"></button>
+  <button class="glass pill fin" id="btnFinish" data-i="check">Yakunlash</button>
+</header>
+<div class="glass pop hidden" id="quality"><b>Tasvir sifati</b><div class="seg" id="qseg"><button data-q="auto">Avto</button><button data-q="0">Past</button><button data-q="1">O'rta</button><button data-q="2">Yuqori</button></div><span id="qinfo"></span></div>
+
+<aside id="state"></aside>
+<aside class="glass hidden" id="steps"><div class="row"><h3>Ish tartibi</h3><button class="rb" id="stepsClose" data-i="x" aria-label="Yopish"></button></div><ol id="stepList"></ol></aside>
+
+<div id="timer" class="hidden"><svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="50"/><path class="band"/><circle class="fg" cx="60" cy="60" r="50"/></svg><div><b></b><span></span></div></div>
+
+<div id="dock">
+  <div class="glass" id="step"><div class="num"></div><div class="txt"><b></b><span></span></div><button class="pill" id="btnShow"></button><i class="prog"></i></div>
+  <div id="hint"></div>
+</div>
+<div id="toasts" aria-live="polite"></div>
+
+<section id="start">
+  <div class="brand big">Mikro<b>Lab</b></div>
+  <p class="lead">Surtma tayyorlash va Gram usulida bo'yash</p>
+  <p class="sub">1–2-laboratoriya ishi. Haqiqiy stol, haqiqiy vaqt me'yorlari, immersion mikroskop.</p>
+  <div class="who"><input class="glass" id="stuName" placeholder="Talabaning ismi va familiyasi" autocomplete="off"><input class="glass" id="stuGroup" placeholder="Guruh" autocomplete="off"></div>
+  <div class="modes">
+    <button class="glass mode" id="btnTrain"><span data-i="train"></span><b>Mashq</b><small>Har qadamda yo'l-yo'riq va «Ko'rsatib ber»</small></button>
+    <button class="glass mode" id="btnExam"><span data-i="exam"></span><b>Imtihon</b><small>Ko'rsatmasiz, noma'lum kultura, 100 ball</small></button>
+  </div>
+  <ul class="how"><li><span data-i="hand"></span>Narsaga teging — u yonib-o'chadi va nima bo'lishi yoziladi. Yana teging — bajariladi. Sichqonchada bir marta bosish kifoya.</li><li><span data-i="eye"></span>Bo'sh joyni sudrang — atrofga qarash. Chimchilash yoki g'ildirak — yaqinlashtirish.</li></ul>
+  <div class="links"><button id="btnJournal" class="pill glass" data-i="board">Natijalar jurnali</button><a href="../" class="pill glass" data-i="back">Boshqa ishlar (amaldagi versiya)</a></div>
+</section>
+
+<section id="scope" class="hidden">
+  <div class="ocular"><canvas id="mcv"></canvas><div class="bar"><span></span></div></div>
+  <div class="ctl">
+    <div class="row"><h3>Mikroskop</h3><button class="glass rb" id="mClose" data-i="x" aria-label="Mikroskopdan chiqish"></button></div>
+    <div class="glass seg" id="mObj"><button data-obj="10"><i style="--c:#e0b92b"></i>10×</button><button data-obj="40"><i style="--c:#3b82c4"></i>40×</button><button data-obj="100"><i style="--c:#fff"></i>100× imm.</button></div>
+    <label>Makrovint <small>dag'al fokus</small><input type="range" id="mMacro" min="0" max="1" step="0.002"></label>
+    <label>Mikrovint <small>aniq fokus</small><input type="range" id="mMicro" min="0" max="1" step="0.001"></label>
+    <label>Yorug'lik <small>diafragma</small><input type="range" id="mLight" min="0" max="1" step="0.01"></label>
+    <p id="mnote"></p>
+    <h4>Xulosa: ko'rish maydonida nima bor?</h4>
+    <div id="mQuiz"></div>
+    <button class="glass pill pri" id="mAnswer" data-i="check">Xulosani saqlash</button>
+  </div>
+</section>
+
+<section id="result" class="sheet hidden"><div class="glass card">
+  <div class="row"><div id="resTotal"></div><button class="rb" id="resClose" data-i="x" aria-label="Yopish"></button></div>
+  <div id="resWho"></div><div id="resExplain"></div><div id="resRows"></div>
+  <div class="acts"><button class="glass pill pri" id="resAgain" data-i="restart">Qaytadan bajarish</button><button class="glass pill" data-print data-i="print">Chop etish</button></div>
+</div></section>
+<section id="journal" class="sheet hidden"><div class="glass card">
+  <div class="row"><h3>Natijalar jurnali</h3><button class="rb" id="jClose" data-i="x" aria-label="Yopish"></button></div><div id="jBody"></div>
+  <div class="acts"><button class="glass pill pri" id="jCsv" data-i="down">Excel (CSV) yuklab olish</button><button class="glass pill" data-print data-i="print">Chop etish</button><button class="glass pill" id="jClear" data-i="trash">Jurnalni tozalash</button></div>
+</div></section>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
