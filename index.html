@@ -63,7 +63,8 @@
   #stepList { margin: 0; padding-left: 22px; font-size: 13px; line-height: 1.35; }
   #stepList li { margin: 0 0 7px; color: var(--mut); }
   #stepList li.done { color: var(--ok); }
-  #stepList li.done::marker { content: "✓  "; }
+  #stepList li.done { list-style: none; position: relative; }
+  #stepList li.done::before { content: ""; position: absolute; left: -19px; top: 2px; width: 13px; height: 13px; background: var(--ok); -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%273%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M20%206%209%2017l-5-5%27/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%273%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M20%206%209%2017l-5-5%27/%3E%3C/svg%3E") center / contain no-repeat; }
   #stepList li.cur { color: #fff; font-weight: 600; }
   #stepList li.cur::marker { color: var(--acc); }
   #stepList li.muted { list-style: none; margin-left: -22px; }
@@ -191,6 +192,10 @@
   #startModal .lab.on { background: rgba(255,255,255,.9); border-color: #fff; color: #10161b; text-shadow: none; }
   #startModal .lab.on small { color: #3a4650; }
   body:has(#startModal:not(.hidden)) :is(header, #status, #stepNow, #hint, #btnUi) { visibility: hidden; }
+  .ic { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; margin-right: 7px; flex: none; }
+  .x .ic { margin: 0; }
+  .snum .ic { width: 28px; height: 28px; margin: 0; }
+  .stxt em .ic { width: 15px; height: 15px; vertical-align: -2px; margin-right: 5px; }
 </style>
 </head>
 <body>
@@ -211,8 +216,8 @@
   <button class="ib fin" id="btnFinish" title="Yakunlash"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><span>Yakunlash</span></button>
 </header>
 
-<aside class="panel hidden" id="steps"><div class="sh"><h3>Ishni bajarish tartibi</h3><button class="x" id="stepsClose">✕</button></div><ol id="stepList"></ol></aside>
-<div class="panel" id="stepNow"><div id="stepBody"></div><button class="btn" id="btnShow" type="button">▶ Ko'rsatib ber</button></div>
+<aside class="panel hidden" id="steps"><div class="sh"><h3>Ishni bajarish tartibi</h3><button class="x" id="stepsClose" aria-label="Yopish"><svg class="ic" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><ol id="stepList"></ol></aside>
+<div class="panel" id="stepNow"><div id="stepBody"></div><button class="btn" id="btnShow" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M7 5v14l11-7z"/></svg>Ko'rsatib ber</button></div>
 <aside class="panel" id="status"><h3>Holat</h3><div id="hands"></div><div id="slideState"></div></aside>
 <div id="hint" class="idle">Asbobga teging, so'ng uni ishlatmoqchi bo'lgan joyga teging</div>
 <div id="toasts"></div>
@@ -231,7 +236,7 @@
   <div class="who">
     <input id="stuName" placeholder="Talabaning ismi va familiyasi" autocomplete="off">
     <input id="stuGroup" placeholder="Guruh" autocomplete="off">
-    <button class="btn" id="btnJournal" type="button">📋 Natijalar jurnali</button>
+    <button class="btn" id="btnJournal" type="button"><svg class="ic" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 12h6M9 16h6"/></svg>Natijalar jurnali</button>
   </div>
   <div class="labs">
     <button class="lab on" data-lab="gram"><small>1–2-ish</small>Surtma va Gram usuli</button>
@@ -294,16 +299,16 @@
   <button class="btn" id="incCancel" style="margin-top:12px">Bekor qilish</button>
 </div></div>
 <div class="modal hidden" id="noteModal"><div class="card">
-  <h3>📓 Ish daftari</h3><p class="muted">Kuzatgan natijalaringizni belgilang:</p>
+  <h3><svg class="ic" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>Ish daftari</h3><p class="muted">Kuzatgan natijalaringizni belgilang:</p>
   <div id="noteRows"></div>
   <div style="display:flex;gap:10px;margin-top:16px"><button class="btn pri" id="noteSave">Saqlash</button><button class="btn" id="noteClose">Yopish</button></div>
 </div></div>
 <div class="modal hidden" id="journalModal"><div class="card">
-  <h3>📋 Natijalar jurnali <small class="muted">(shu kompyuterda saqlanadi)</small></h3>
+  <h3><svg class="ic" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 12h6M9 16h6"/></svg>Natijalar jurnali <small class="muted">(shu kompyuterda saqlanadi)</small></h3>
   <div id="journal"></div>
   <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
     <button class="btn pri" id="jCsv">Excel (CSV) yuklab olish</button>
-    <button class="btn" onclick="print()">🖨 Chop etish</button>
+    <button class="btn" onclick="print()"><svg class="ic" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/></svg>Chop etish</button>
     <button class="btn" id="jClear">Jurnalni tozalash</button>
     <button class="btn" id="jClose">Yopish</button>
   </div>
@@ -314,9 +319,9 @@
   <div id="resTotal"></div>
   <div id="resExplain"></div>
   <div id="resRows"></div>
-  <div style="display:flex;gap:10px;margin-top:20px"><button class="btn pri" onclick="location.reload()">Qaytadan bajarish</button><button class="btn" id="resClose">Laboratoriyaga qaytish</button><button class="btn" onclick="print()">🖨 Chop etish</button></div>
+  <div style="display:flex;gap:10px;margin-top:20px"><button class="btn pri" onclick="location.reload()">Qaytadan bajarish</button><button class="btn" id="resClose">Laboratoriyaga qaytish</button><button class="btn" onclick="print()"><svg class="ic" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/></svg>Chop etish</button></div>
 </div></div>
 
-<script type="module" src="js/main.js?v=59"></script>
+<script type="module" src="js/main.js?v=60"></script>
 </body>
 </html>

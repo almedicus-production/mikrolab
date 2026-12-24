@@ -2005,14 +2005,14 @@ function refreshUI() {
     }).join('');
     $('btnShow').classList.toggle('hidden', cur < 0);
     $('stepBody').innerHTML = cur < 0
-      ? `<div class="snum">✓</div><div class="stxt">Barcha bosqichlar bajarildi — "Yakunlash" tugmasini bosing</div>`
-      : `<div class="snum">${cur + 1}<small>/${STEPS.length}</small></div><div class="stxt"><span>Keyingi qadam</span>${STEPS[cur][0]}<em>👉 ${guide(cur)[0]}</em></div>`;
+      ? `<div class="snum"><svg class="ic" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></div><div class="stxt">Barcha bosqichlar bajarildi — "Yakunlash" tugmasini bosing</div>`
+      : `<div class="snum">${cur + 1}<small>/${STEPS.length}</small></div><div class="stxt"><span>Keyingi qadam</span>${STEPS[cur][0]}<em><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>${guide(cur)[0]}</em></div>`;
     guideIds = cur < 0 ? [] : guide(cur)[1].filter(id => items[id]);
     $('stepNow').style.setProperty('--p', `${nDone / STEPS.length * 100}%`);
   }
   const sl = S.slide;
   $('hands').innerHTML = `<div><span>O'ng qo'l</span><b>${S.right ? name(S.right) : '—'}</b></div><div><span>Chap qo'l</span><b>${S.left != null ? `Probirka: ${S.tubes[S.left].label}` : '—'}</b></div>`
-    + (S.right === 'loop' ? `<div><span>Qovuzloq</span><b>${S.loop.temp > 200 ? '🔥 cho\'g\'langan' : S.loop.culture ? 'kultura bor' : S.loop.sterile ? 'steril' : 'steril emas'}</b></div>` : '');
+    + (S.right === 'loop' ? `<div><span>Qovuzloq</span><b>${S.loop.temp > 200 ? '<svg class="ic" viewBox="0 0 24 24"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-2 1-3.5 2-4.500 0 1.5 1 2.5 2 2.500 0-4 0-7 2-10z"/></svg>cho\'g\'langan' : S.loop.culture ? 'kultura bor' : S.loop.sterile ? 'steril' : 'steril emas'}</b></div>` : '');
   let st = '';
   if (sl) {
     const row = (k, v, cls = '') => `<div><span>${k}</span><b class="${cls}">${v}</b></div>`;
@@ -2054,7 +2054,7 @@ async function showMe() {
   if (S.mode !== 'train' || S.busy || S.finished || i < 0) return;
   S.demo = true; S.demoStop = false; S.demoSteps.add(i);
   const scale = S.scale, step = STEPS[i];
-  document.body.classList.add('demo'); $('btnShow').textContent = `To'xtatish`;
+  document.body.classList.add('demo'); $('btnShow').innerHTML = `<svg class="ic" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>To'xtatish`;
   setSpeed(1);
   try {
     await demoHold();
@@ -2083,7 +2083,7 @@ async function showMe() {
     if (!S.demoStop) await demoHold();
   } finally {
     S.demo = false; setSpeed(scale);
-    document.body.classList.remove('demo'); $('btnShow').textContent = `▶ Ko'rsatib ber`;
+    document.body.classList.remove('demo'); $('btnShow').innerHTML = `<svg class="ic" viewBox="0 0 24 24"><path d="M7 5v14l11-7z"/></svg>Ko'rsatib ber`;
     showHover(null); refreshUI();
   }
 }
@@ -2363,7 +2363,7 @@ function openPlate(mode) {
   if (mode === 'lyso') {
     const A = S.lysoAns ? { ...S.lysoAns } : {};
     side.innerHTML = `<h3>Lizotsim faolligi</h3><p class="muted">Lineykani sudrab, o'sishdan to'xtagan shaffof zonaning diametrini o'lchang.</p>
-      <div class="rrot"><button class="btn" data-rot="-1">⟲ Burish</button><button class="btn" data-rot="1">⟳ Burish</button></div>
+      <div class="rrot"><button class="btn" data-rot="-1"><svg class="ic" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg>Burish</button><button class="btn" data-rot="1"><svg class="ic" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.700L21 8M21 3v5h-5"/></svg>Burish</button></div>
       <label class="zrow">Zona diametri: <input id="lZone" type="number" min="0" max="40" step="0.5" value="${A.zone ?? ''}"> mm</label>
       <p class="muted small">Standart jadval bo'yicha lizotsim miqdorini tanlang:</p>
       <div class="sir" data-k="mg">${LYSO_STD.map(b => `<button data-v="${b.mg}" class="${A.mg === b.mg ? 'on' : ''}">${b.mg}</button>`).join('')}</div>
@@ -2379,7 +2379,7 @@ function openPlate(mode) {
   } else if (mode === 'abx') {
     const ans = S.abxAns ? { ...S.abxAns } : {};
     side.innerHTML = `<h3>Antibiotiklarga sezgirlik</h3><p class="muted">Lineykani sudrab zona diametrini o'lchang. Barmoq bilan bossangiz — lupa.</p>
-      <div class="rrot"><button class="btn" data-rot="-1">⟲ Burish</button><button class="btn" data-rot="1">⟳ Burish</button></div>
+      <div class="rrot"><button class="btn" data-rot="-1"><svg class="ic" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg>Burish</button><button class="btn" data-rot="1"><svg class="ic" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.700L21 8M21 3v5h-5"/></svg>Burish</button></div>
       <table class="abxt"><tr><th>Disk</th><th>R ≤</th><th>S ≥</th><th>Natija</th></tr>${ABX.map(a => `<tr><td><b>${a.id}</b> ${a.name}</td><td>${a.r}</td><td>${a.s}</td><td class="sir" data-id="${a.id}">${['S', 'I', 'R'].map(v => `<button data-v="${v}" class="${ans[a.id] === v ? 'on' : ''}">${v}</button>`).join('')}</td></tr>`).join('')}</table>
       <p class="muted small">S — sezgir, I — o'rtacha, R — chidamli (mm, zona diametri)</p><button class="btn pri" id="pSave">Natijani saqlash</button>`;
     side.querySelectorAll('[data-rot]').forEach(b => b.onclick = () => plateView.rotate(+b.dataset.rot * Math.PI / 12));
