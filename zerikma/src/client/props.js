@@ -43,7 +43,7 @@ const BUILD = {
     const m = std('#fff', { map: paper, roughness: 0.95 }), g = new THREE.Group();
     g.add(cyl(0.024, 0.021, 0.5, m, [0, 0.17, 0]), cyl(0.017, 0.017, 0.502, std('#cfc8b6', { side: THREE.BackSide }), [0, 0.17, 0]));
     for (const y of [-0.08, 0.418]) for (let i = 0; i < 3; i++) g.add(mesh(new THREE.TorusGeometry(0.021 - i * 0.006, 0.0012, 6, 24), std('#b8b09c'), [0, y, 0], [Math.PI / 2, 0, 0]));
-    return { group: g, head: V(0, 0.33, 0.024) };
+    return { group: g, head: V(0, 0.33, 0.024), grip: 0.0215 };
   },
   tovuq() {
     const y = std('#f4c52b', { roughness: 0.42 }), red = std('#d92f23', { roughness: 0.4 }), or = std('#f08a1d', { roughness: 0.45 }), g = new THREE.Group();
@@ -58,7 +58,7 @@ const BUILD = {
       g.add(mesh(new THREE.SphereGeometry(0.0115, 14, 10), std('#fff', { roughness: 0.2 }), [s * 0.02, 0.425, 0.022]), mesh(new THREE.SphereGeometry(0.0055, 10, 8), std('#111', { roughness: 0.2 }), [s * 0.024, 0.427, 0.031]));
       const w = mesh(new THREE.SphereGeometry(0.036, 18, 12), y, [s * 0.058, 0.17, 0], [0, 0, s * 0.35]); w.scale.set(0.35, 1.5, 0.8); g.add(w);
     }
-    return { group: g, head: V(0, 0.36, 0.03) };
+    return { group: g, head: V(0, 0.36, 0.03), grip: 0.017 };
   },
   tova() {
     const iron = std('#26282b', { metalness: 0.75, roughness: 0.42 }), g = new THREE.Group();
@@ -73,7 +73,7 @@ const BUILD = {
     g.add(cyl(0.0135, 0.017, 0.47, wood(), [0, 0.145, 0]));
     g.add(mesh(new THREE.BoxGeometry(0.04, 0.042, 0.06), s, [0, 0.37, 0]), cyl(0.026, 0.022, 0.035, s, [0, 0.37, 0.045], [Math.PI / 2, 0, 0], 8), cyl(0.027, 0.027, 0.012, std('#e4e8ec', { metalness: 1, roughness: 0.15 }), [0, 0.37, 0.066], [Math.PI / 2, 0, 0]));
     g.add(plate([[0.352, -0.028], [0.388, -0.028], [0.363, -0.1, [0.385, -0.075]], [0.359, -0.1], [0.352, -0.028, [0.365, -0.07]]], 0.022, s));
-    return { group: g, head: V(0, 0.37, 0.072) };
+    return { group: g, head: V(0, 0.37, 0.072), grip: 0.0155 };
   },
   bolta() {
     const g = new THREE.Group(), s = std('#8f979f', { metalness: 0.9, roughness: 0.38 }), red = std('#b3261c', { roughness: 0.45, metalness: 0.2 });
@@ -86,16 +86,17 @@ const BUILD = {
     return { group: g, head: V(0, 0.42, 0.13) };
   },
   arra() {
-    const g = new THREE.Group(), teeth = [[0.07, 0.055], [0.07, -0.05], [0.5, -0.012], [0.5, 0.04]];
-    for (let y = 0.495; y > 0.075; y -= 0.0125) { teeth.push([y, 0.047], [y - 0.006, 0.055]); }
+    // Dasta halqasi: ushlagich tig'ga ko'ndalang (Z bo'ylab), barmoqlar teshikdan o'tadi — haqiqiy arradek.
+    const g = new THREE.Group(), teeth = [[0.085, 0.056], [0.085, -0.052], [0.53, -0.014], [0.53, 0.04]];
+    for (let y = 0.525; y > 0.09; y -= 0.0125) { teeth.push([y, 0.047], [y - 0.006, 0.056]); }
     g.add(plate(teeth, 0.0016, steel(), 0.0004));
-    const h = new THREE.Shape();
-    h.moveTo(-0.035, -0.055); h.bezierCurveTo(-0.075, -0.02, -0.07, 0.05, -0.05, 0.1); h.lineTo(0.055, 0.1); h.bezierCurveTo(0.075, 0.05, 0.06, -0.02, 0.075, -0.055); h.bezierCurveTo(0.04, -0.075, 0, -0.07, -0.035, -0.055);
-    const hole = new THREE.Path(); hole.moveTo(0.022, -0.032); hole.bezierCurveTo(0.012, 0.01, 0.02, 0.04, 0.03, 0.062); hole.bezierCurveTo(0.045, 0.06, 0.046, 0, 0.044, -0.03); hole.closePath(); h.holes.push(hole);
-    const hg = new THREE.ExtrudeGeometry(h, { depth: 0.02, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.004, bevelSegments: 3 }); hg.translate(0, 0, -0.01); hg.rotateY(-Math.PI / 2);
-    g.add(mesh(hg, std('#c8762e', { roughness: 0.45 })));
-    for (const y of [0.05, 0.08]) g.add(cyl(0.006, 0.006, 0.032, std('#d9b45a', { metalness: 0.9, roughness: 0.3 }), [0, y, -0.03 + y * 0.4], [0, 0, Math.PI / 2]));
-    return { group: g, head: V(0, 0.3, 0.052) };
+    const h = new THREE.Shape(), hole = new THREE.Path();
+    h.moveTo(-0.062, -0.026); h.bezierCurveTo(-0.045, -0.013, 0.045, -0.013, 0.066, -0.028); h.bezierCurveTo(0.083, -0.02, 0.078, 0.03, 0.066, 0.075); h.quadraticCurveTo(0.055, 0.105, 0.04, 0.128); h.bezierCurveTo(0.015, 0.105, -0.015, 0.115, -0.04, 0.128); h.quadraticCurveTo(-0.07, 0.09, -0.07, 0.04); h.quadraticCurveTo(-0.078, 0, -0.062, -0.026);
+    hole.moveTo(-0.046, 0.017); hole.quadraticCurveTo(0, 0.012, 0.05, 0.017); hole.quadraticCurveTo(0.06, 0.035, 0.046, 0.055); hole.quadraticCurveTo(0, 0.062, -0.042, 0.055); hole.quadraticCurveTo(-0.056, 0.035, -0.046, 0.017); h.holes.push(hole);
+    const hg = new THREE.ExtrudeGeometry(h, { depth: 0.012, bevelEnabled: true, bevelSize: 0.0035, bevelThickness: 0.006, bevelSegments: 4, curveSegments: 14 }); hg.translate(0, 0, -0.006); hg.rotateY(-Math.PI / 2);
+    g.add(mesh(hg, std('#b9672a', { roughness: 0.42 })));
+    for (const [y, z] of [[0.082, -0.03], [0.085, 0.03]]) g.add(cyl(0.006, 0.006, 0.027, std('#d9b45a', { metalness: 0.9, roughness: 0.3 }), [0, y, z], [0, 0, Math.PI / 2]));
+    return { group: g, head: V(0, 0.33, 0.054), grip: 0.014 };
   },
   tarvuz() {
     const skin = canvasTexture(1024, 512, (g, w, h) => {

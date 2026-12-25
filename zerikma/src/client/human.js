@@ -157,7 +157,7 @@ function skinShader(m) {
   m.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `
       float rim = pow(1.0 - saturate(dot(normalize(vViewPosition), normal)), 3.0);
-      outgoingLight += diffuseColor.rgb * vec3(0.5, 0.2, 0.12) * rim * 0.35;
+      outgoingLight += diffuseColor.rgb * (vec3(0.5, 0.24, 0.15) * rim * 0.25 + vec3(0.12, 0.1, 0.095));
       outgoingLight = mix(outgoingLight, outgoingLight * vec3(1.03, 0.99, 0.97), 0.6);
       #include <opaque_fragment>`);
   };
@@ -246,10 +246,17 @@ export async function buildHuman(c, { hi = true } = {}) {
   full.morphTargetsRelative = true;
   const skinMat = new THREE.MeshStandardMaterial({ map: skinTex, color: c.skinTint, roughness: 0.52, envMapIntensity: 0.8 });
   skinShader(skinMat);
-  const body = addMesh(compact(full, kept), skinMat, { morphs: true });
+  // Bosh va bo'yin alohida guruh: birinchi shaxs ko'rinishida o'z boshimiz ko'rinmaydi, soyasi esa qoladi.
+  const headIdx = joints.findIndex((j) => j.name === 'Head'), neckIdx = joints.findIndex((j) => j.name === 'Neck'), box = new THREE.Box3();
+  const J4 = full.attributes.skinIndex, W4 = full.attributes.skinWeight, onHead = (v) => { let w = 0; for (let k = 0; k < 4; k++) if ([headIdx, neckIdx].includes(J4.getComponent(v, k))) w += W4.getComponent(v, k); return w > 0.4; };
+  const lower = [], upper = [];
+  for (let i = 0; i < kept.length; i += 3) (onHead(kept[i]) || onHead(kept[i + 1]) || onHead(kept[i + 2]) ? upper : lower).push(kept[i], kept[i + 1], kept[i + 2]);
+  const bodyGeo = compact(full, [...lower, ...upper]), headMat = skinMat.clone(), ownHead = [headMat];
+  skinShader(headMat);
+  bodyGeo.addGroup(0, lower.length, 0); bodyGeo.addGroup(lower.length, upper.length, 1);
+  const body = addMesh(bodyGeo, [skinMat, headMat], { morphs: true });
 
   // 4) bosh o'lchamlari (jarohat izlari, do'ppi va ko'z qarashi uchun)
-  const headIdx = joints.findIndex((j) => j.name === 'Head'), box = new THREE.Box3();
   const si = body.geometry.attributes.skinIndex, sw = body.geometry.attributes.skinWeight, bp = body.geometry.attributes.position;
   for (let i = 0; i < bp.count; i++) for (let k = 0; k < 4; k++) if (si.getComponent(i, k) === headIdx && sw.getComponent(i, k) > 0.6) { box.expandByPoint(a.fromBufferAttribute(bp, i)); break; }
 
@@ -272,6 +279,7 @@ export async function buildHuman(c, { hi = true } = {}) {
       map, normalMap, vertexColors: !!col, side: meta.doubleSided ? THREE.DoubleSide : THREE.FrontSide,
       roughness: meta.roughness ?? { hair: 0.5, eyes: 0.08, teeth: 0.3 }[meta.kind] ?? 0.85,
     });
+    if (!meta.id.startsWith('shoes') && meta.kind !== 'clothes') ownHead.push(mat);
     if (meta.kind === 'eyes') {
       // Ko'z soqqalari alohida jism: bosh suyagiga ulanadi va qarash yo'nalishiga buriladi.
       mat.map = eyeTex; mat.alphaTest = 0.5; mat.envMapIntensity = 1.4;
@@ -299,7 +307,7 @@ export async function buildHuman(c, { hi = true } = {}) {
       const hi4 = geo.attributes.skinIndex, hw4 = geo.attributes.skinWeight;
       for (let i = 0; i < count; i++) { hi4.setXYZW(i, headIdx, 0, 0, 0); hw4.setXYZW(i, 1, 0, 0, 0); }
       hair = addMesh(geo, mat);
-      const tips = mat.clone(); hairShader(tips);
+      const tips = mat.clone(); hairShader(tips); ownHead.push(tips);
       Object.assign(tips, { alphaTest: 0.04, alphaToCoverage: false, transparent: true, depthWrite: false });
       addMesh(geo, tips, { order: 3, shadow: false });
       continue;
@@ -339,7 +347,8 @@ export async function buildHuman(c, { hi = true } = {}) {
   attr(fg, 'uv', uv, 2);
   const faceMat = new THREE.MeshStandardMaterial({ map: overlay, transparent: true, depthWrite: false, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const face = addMesh(fg, faceMat, { morphs: true, order: 1, shadow: false });
-  face.visible = false;
+  face.visible = false; ownHead.push(faceMat);
+  const depthOf = new Map(ownHead.map((m) => [m, m.depthWrite]));
   /** Yuzdagi nuqtaning (tinch holat, metr) tuvaldagi piksel koordinatasi. */
   const toCanvas = (x, y, z) => [(0.5 + Math.atan2(x, z - midZ + 0.02) / Math.PI) * 1024, (1 - (y - (top - fh)) / fh) * 1024];
 
@@ -348,6 +357,8 @@ export async function buildHuman(c, { hi = true } = {}) {
     head: { box, top: box.max.y, width: fw * 2, front: box.max.z, back: box.min.z },
     face: { mesh: face, canvas, ctx: canvas.getContext('2d'), texture: overlay, toCanvas },
     setMorph(i, w) { for (const m of morphable) m.morphTargetInfluences[i] = w; },
-    dispose() { root.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); overlay.dispose(); skeleton.dispose(); },
+    /** O'z boshini yashiradi: materiallar faqat soyaga yoziladi. */
+    hideHead(on) { for (const [m, d] of depthOf) { m.colorWrite = !on; m.depthWrite = on ? false : d; } },
+    dispose() { root.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); [o.material].flat().forEach((m) => m.dispose()); } }); overlay.dispose(); skeleton.dispose(); },
   };
 }

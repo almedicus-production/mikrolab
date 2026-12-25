@@ -6,7 +6,7 @@ const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness
 const mesh = (geo, mat, pos, rot) => { const m = new THREE.Mesh(geo, mat); if (pos) m.position.set(...pos); if (rot) m.rotation.set(...rot); m.castShadow = m.receiveShadow = true; return m; };
 const lathe = (pts, mat, pos, seg = 48) => mesh(new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg), mat, pos);
 
-export const TABLE_R = 0.47, TABLE_Y = 0.74, SEAT_R = 0.79;
+export const TABLE_R = 0.47, TABLE_Y = 0.74, SEAT_R = 0.73;
 
 function grain(g, w, h, base, dark, n = 220) {
   g.fillStyle = base; g.fillRect(0, 0, w, h);
@@ -121,7 +121,7 @@ export function buildRoom(renderer, scene, { mobile }) {
   const tw = canvasTexture(1024, 1024, (g, w, h) => { grain(g, w, h, '#8a4f28', 'rgba(45,16,4,', 700); g.lineWidth = 10; g.strokeStyle = 'rgba(235,190,110,.8)'; g.beginPath(); g.arc(w / 2, h / 2, w * 0.42, 0, 7); g.stroke(); g.lineWidth = 3; g.beginPath(); g.arc(w / 2, h / 2, w * 0.4, 0, 7); g.stroke(); });
   const topG = new THREE.CylinderGeometry(TABLE_R, TABLE_R, 0.012, 80);
   const woodM = std('#7a4526', { roughness: 0.42 });
-  room.add(mesh(topG, [woodM, std('#fff', { map: tw, roughness: 0.3 }), woodM], [0, TABLE_Y - 0.006, 0]));
+  room.add(mesh(topG, [woodM, std('#fff', { map: tw, roughness: 0.44 }), woodM], [0, TABLE_Y - 0.006, 0]));
   room.add(lathe([[0, 0], [TABLE_R - 0.04, 0], [TABLE_R - 0.005, 0.01], [TABLE_R + 0.004, 0.022], [TABLE_R, 0.035]], woodM, [0, TABLE_Y - 0.041, 0], 80));
   room.add(lathe([[0.24, 0], [0.25, 0.02], [0.1, 0.06], [0.055, 0.13], [0.075, 0.24], [0.045, 0.32], [0.06, 0.5], [0.09, 0.58], [0.05, 0.62], [0.2, 0.69], [0.22, 0.705]], woodM));
 
@@ -136,13 +136,13 @@ export function buildRoom(renderer, scene, { mobile }) {
   lamp.add(shade, bulb, mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.7, 8), brass, [0, 0.53, 0])); lamp.position.y = 2.22; lamp.traverse((o) => { o.castShadow = false; });
   room.add(lamp);
 
-  const spot = new THREE.SpotLight('#ffe6c8', 25, 8, 1.12, 0.65, 1.7);
+  const spot = new THREE.SpotLight('#ffe6c8', 14.5, 8, 1.12, 0.65, 1.7);
   spot.position.set(0.15, 2.75, 0.25); spot.target.position.set(0, 0.6, 0); spot.castShadow = true;
   spot.shadow.mapSize.setScalar(mobile ? 1024 : 2048); spot.shadow.bias = -0.0012; spot.shadow.normalBias = 0.03; spot.shadow.radius = 1.6; spot.shadow.camera.near = 0.6; spot.shadow.camera.far = 5;
   scene.add(spot, spot.target);
-  const key = new THREE.DirectionalLight('#fff1e2', 0.62); scene.add(key, key.target); // kameraga ergashadi — yuzlar doim yorug'
+  const key = new THREE.DirectionalLight('#fff1e2', 1.55); scene.add(key, key.target); // kameraga ergashadi — yuzlar doim yorug'
   const rim = new THREE.DirectionalLight('#7fa6ff', 0.9); rim.position.set(-3, 2.2, -1.5); scene.add(rim);
-  scene.add(new THREE.HemisphereLight('#ffe8cc', '#5c2c22', 0.55));
+  scene.add(new THREE.HemisphereLight('#ffe8cc', '#6b4636', 0.85));
   return { room, tea, lamp, key, rim, spot };
 }
 

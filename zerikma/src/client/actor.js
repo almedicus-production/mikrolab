@@ -4,6 +4,10 @@ import * as THREE from 'three';
 import { buildHuman } from './human.js';
 import { EXPRESSIONS } from './human-config.js';
 import { makeDoppi } from './props.js';
+import { TABLE_Y } from './room.js';
+import { FINGERS, gripPose, measureHand, solveFingers } from './hands.js';
+
+export { FINGERS };
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const Q = () => new THREE.Quaternion();
@@ -19,13 +23,6 @@ function frame(dir, normal) {
 export const EASE = {
   inOut: (t) => t * t * (3 - 2 * t), out: (t) => 1 - (1 - t) ** 3, in: (t) => t * t * t, linear: (t) => t,
   back: (t) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2,
-};
-
-// Barmoqlar: [bosh, ko'rsatkich, o'rta, nomsiz, jimjiloq, yoyilish]
-export const FINGERS = {
-  dam: [0.25, 0.3, 0.36, 0.42, 0.46, 0.1], tosh: [1.75, 1.55, 1.6, 1.6, 1.6, 0], qogoz: [-0.05, 0.03, 0.02, 0.03, 0.05, 0.45],
-  qaychi: [1.7, 0.04, 0.02, 1.6, 1.6, 0.9], ushla: [1.35, 1.25, 1.3, 1.3, 1.3, 0], chert: [1.15, 0.3, 1.35, 0.5, 0.45, 0.25],
-  chertdi: [0.2, 0.25, -0.05, 0.4, 0.4, 0.35], yoy: [0.05, 0.25, 0.22, 0.25, 0.3, 0.7],
 };
 
 const M = {
@@ -65,7 +62,7 @@ export class Actor {
     this.shake = 0; this.dizzy = 0; this.laugh = 0;
     this.setupRest();
     this.pose = {
-      hips: V(0, 0.58, 0), hipsRot: V(), spine: V(0.06, 0, 0), head: V(),
+      hips: V(0, 0.58, 0), hipsRot: V(), spine: V(0.15, 0, 0), head: V(),
       handR: this.tableHand('R'), handL: this.tableHand('L'), fingR: [...FINGERS.dam], fingL: [...FINGERS.dam],
     };
     this.level = 0;
@@ -93,12 +90,11 @@ export class Actor {
       const fwd = dir(s + 'Hand', s + 'HandMiddle1').normalize();
       const across = dir(s + 'HandPinky1', s + 'HandIndex1'); across.addScaledVector(fwd, -across.dot(fwd)).normalize();
       const palm = across.clone().cross(fwd).multiplyScalar(sg).normalize();
-      const td = r[s + 'HandThumb2'].p.clone().sub(r[s + 'HandThumb1'].p).normalize();
-      this.limb[s + 'Hand'] = {
-        fwd, across, palm, inv: frame(fwd, palm).invert(), curl: fwd.clone().cross(palm).normalize(),
-        thumb: td.clone().cross(palm.clone().multiplyScalar(0.6).addScaledVector(across, -0.85).normalize()).normalize(),
-      };
+      const L = this.limb[s + 'Hand'] = { fwd, across, palm, inv: frame(fwd, palm).invert(), curl: fwd.clone().cross(palm).normalize(), yawAx: fwd.clone().cross(across).normalize(), t: 0, q: {} };
+      for (const n of ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky']) for (const i of [1, 2, 3]) L.q[n + i] = Q();
+      L.size = measureHand(r, s, L);
     }
+    this.eyeSeat = 1.24;
     this.eyeY = this.h.eyes[0].userData.center.y;
     // Son suyagi uzunligiga qarab oyoq joyi
     this.feet = { L: V(0.13, r.LeftFoot.p.y, 0.4), R: V(-0.13, r.RightFoot.p.y, 0.36) };
@@ -110,9 +106,11 @@ export class Actor {
     const L = this.limb[side === 'R' ? 'RightHand' : 'LeftHand'];
     return { p: p.clone(), q: frame(fwd, palm).multiply(L.inv) };
   }
+  /** Stolda bo'shashib yotgan kaft: bilak va barmoq uchlari yog'ochga tegadi, bo'g'imlar biroz ko'tarilgan. */
   tableHand(side) {
-    const s = side === 'R' ? -1 : 1;
-    return this.hand(side, V(s * 0.2, 0.79, 0.4), V(-s * 0.45, -0.1, 0.9), V(0, -1, 0));
+    const k = this.limb.RightHand.size.k;
+    return side === 'R' ? this.hand('R', V(-0.15, TABLE_Y + 0.031 * k, 0.475), V(0.34, 0.1, 0.94), V(0.1, -1, 0.1))
+      : this.hand('L', V(0.165, TABLE_Y + 0.031 * k, 0.45), V(-0.55, 0.1, 0.84), V(-0.06, -1, 0.1));
   }
   /**
    * Jihoz ushlagan kaft holati. d — dastadan uchiga yo'nalish, face — jihozning uradigan yuzi qaragan tomon.
@@ -125,13 +123,17 @@ export class Actor {
 
   /**
    * Jihozni o'ng kaftga joylaydi. tilt — dastaning kaftdagi qiyaligi.
-   * 'chop' (bolta, arra): tig' barmoq bo'g'imlari tomonda; 'slap' (tova, gazeta): yuzi kaft bilan bir tomonda.
+   * 'chop' (bolta, bolg'a): tig' barmoq bo'g'imlari tomonda; 'slap' (tova, gazeta): yuzi kaft bilan bir tomonda;
+   * 'saw' (arra): tig' musht davomi bo'lib oldinga chiqadi.
    */
-  hold(prop, tilt = 0.5, mode = 'chop') {
+  hold(prop, mode = 'chop', tilt = { chop: 0.32, slap: 0.62, saw: 0.16 }[mode]) {
     const r = this.h.rest.RightHand, L = this.limb.RightHand;
-    const d = L.across.clone().multiplyScalar(Math.cos(tilt)).addScaledVector(L.fwd, Math.sin(tilt)).normalize();
-    const face = mode === 'slap' ? L.palm.clone() : L.fwd.clone().multiplyScalar(Math.cos(tilt)).addScaledVector(L.across, -Math.sin(tilt)).normalize();
-    const palmC = L.fwd.clone().multiplyScalar(0.085).addScaledVector(L.palm, 0.032);
+    const bar = L.across.clone().multiplyScalar(Math.cos(tilt)).addScaledVector(L.fwd, Math.sin(tilt)).normalize();
+    const along = L.fwd.clone().multiplyScalar(Math.cos(tilt)).addScaledVector(L.across, -Math.sin(tilt)).normalize();
+    const d = mode === 'saw' ? along : bar, face = mode === 'saw' ? bar.clone().negate() : mode === 'slap' ? L.palm.clone() : along;
+    const m = L.size, rad = prop.grip ?? 0.0165, at = V(0.097 * m.k, 0, m.palmH + rad - 0.002);
+    const palmC = L.fwd.clone().multiplyScalar(at.x).addScaledVector(L.palm, at.z);
+    this.grip = gripPose(m, at, V(Math.sin(tilt), Math.cos(tilt), 0), rad, mode);
     // jihoz: +Y — dasta bo'ylab uchiga, +Z — yuzi
     const q = Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(d.clone().cross(face), d, face));
     prop.tilt = { d, face };
@@ -148,8 +150,15 @@ export class Actor {
     const r = this.h.rest.Head, inv = r.q.clone().invert();
     obj.position.copy(restPos).sub(r.p).applyQuaternion(inv);
     obj.quaternion.copy(inv).multiply(restQ);
-    this.h.bone.Head.add(obj);
+    this.h.bone.Head.add(obj); obj.visible = !this.fp;
   }
+  /** Birinchi shaxs: kamera shu aktyorning ko'zida — boshi va boshidagi narsalar chizilmaydi. */
+  firstPerson(on) {
+    if (this.fp === on) return;
+    this.fp = on; this.h.hideHead(on);
+    for (const o of [this.doppi, this.band, ...this.bumps.map((b) => b.mesh)]) if (o) o.visible = !on || (o === this.doppi && !!this.flying);
+  }
+  eyePoint() { return this.headPoint(V(0, this.eyeY + 0.004, this.h.head.front - 0.03)); }
 
   // ------------------------------------------------------------ harakat
   /** Kanallarni `ms` ichida yangi holatga olib boradi. Shu kanaldagi oldingi harakat bekor bo'ladi. */
@@ -167,7 +176,7 @@ export class Actor {
 
   sit(ms = 600) {
     return this.move({
-      hips: V(0, 0.58, 0), hipsRot: V(), spine: V(0.06, 0, 0), head: V(), handR: this.tableHand('R'), handL: this.tableHand('L'),
+      hips: V(0, 0.58, 0), hipsRot: V(), spine: V(0.15, 0, 0), head: V(), handR: this.tableHand('R'), handL: this.tableHand('L'),
       fingR: FINGERS.dam, fingL: FINGERS.dam,
     }, ms);
   }
@@ -217,9 +226,9 @@ export class Actor {
         D[n].copy(D[par]).multiply(euler(0, s * fore, -s * lift));
       } else if (this.limb[n]?.l1) this.reach(n);
       else if (n.endsWith('ForeArm') || n === 'LeftLeg' || n === 'RightLeg') { /* reach() hisoblab bo'lgan */ }
-      else if (n.endsWith('Hand')) { /* reach() */ }
+      else if (n.endsWith('Hand')) this.limb[n].fresh = false; // holati reach() da, barmoqlar qayta hisoblanadi
       else if (n.endsWith('Foot')) D[n].copy(euler(0, n[0] === 'L' ? 0.18 : -0.18, 0));
-      else if (n.includes('Hand')) this.finger(n, par);
+      else if (n.includes('Hand')) this.finger(n);
       else D[n].copy(D[par]);
     }
     for (const b of this.order) {
@@ -240,6 +249,7 @@ export class Actor {
     const pole = isArm ? V(right ? -0.55 : 0.55, -1, -0.35).applyQuaternion(tmpQ.slerpQuaternions(Q(), D.Spine2, 0.4)) : V(right ? -0.12 : 0.12, 0.5, 1);
     pole.addScaledVector(dir, -pole.dot(dir)).normalize();
     const a = (L.l1 ** 2 - L.l2 ** 2 + dist ** 2) / (2 * dist), hgt = Math.sqrt(Math.max(0, L.l1 ** 2 - a ** 2));
+    if (isArm) pole.applyAxisAngle(dir, this.elbow(L, S, dir, pole, a, hgt, dist, right));
     const u = dir.clone().multiplyScalar(a).addScaledVector(pole, hgt), f = dir.clone().multiplyScalar(dist).sub(u);
     const nrm = dir.clone().cross(pole.negate()).normalize();
     D[n].copy(frame(u, nrm)).multiply(L.u0);
@@ -253,18 +263,27 @@ export class Actor {
     if (tw.length() > 1e-3) { tw.normalize(); if (tw.w < 0) tw.set(-tw.x, -tw.y, -tw.z, -tw.w); D[low].multiply(Q().slerp(tw, 0.55)); }
   }
 
-  finger(n, par) {
-    const { D, pose } = this, s = n[0] === 'R' ? 'Right' : 'Left', L = this.limb[s + 'Hand'], curls = pose[s === 'Right' ? 'fingR' : 'fingL'];
-    const seg = +n.at(-1), which = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'].findIndex((f) => n.includes(f));
-    let c = curls[which];
-    if (!which) {
-      D[n].copy(D[par]).multiply(tmpQ.setFromAxisAngle(L.thumb, c * [0.55, 0.6, 0.7][seg - 1]));
-      return;
+  /**
+   * Tirsakni yelka–bilak o'qi atrofida shunday buradiki, bilak bo'g'imi iloji boricha kam bukilsin
+   * va tirsak stolga kirmasin. Yumshoq o'rtacha olinadi — harakatda sakramaydi.
+   */
+  elbow(L, S, dir, pole, a, hgt, dist, right) {
+    const H = this.limb[right ? 'RightHand' : 'LeftHand'], fwd = H.fwd.clone().applyQuaternion(this.pose[right ? 'handR' : 'handL'].q);
+    let sum = 0, tot = 0;
+    for (let i = -5; i <= 5; i++) {
+      const w = i * 0.24, p = pole.clone().applyAxisAngle(dir, w), u = dir.clone().multiplyScalar(a).addScaledVector(p, hgt);
+      const f = dir.clone().multiplyScalar(dist).sub(u).normalize(), bend = f.angleTo(fwd), e = u.add(S);
+      const side = right ? -e.x : e.x, low = e.z > 0.24 ? Math.max(0, TABLE_Y + 0.05 - e.y) : 0;
+      const cost = 1.5 * bend * bend + 0.35 * w * w + 60 * low + 14 * Math.max(0, 0.17 - side) + 1.2 * Math.max(0, e.y - S.y - 0.02);
+      const k = Math.exp(-cost * 7); sum += k * w; tot += k;
     }
-    c *= [1, 1.05, 0.7][seg - 1];
-    D[n].copy(D[par]);
-    if (seg === 1) D[n].multiply(tmpQ.setFromAxisAngle(L.palm, curls[5] * [0.22, 0.02, -0.12, -0.28][which - 1] * (s === 'Right' ? -1 : 1) * -1));
-    D[n].multiply(tmpQ.setFromAxisAngle(L.curl, c));
+    return tot > 1e-9 ? sum / tot : 0;
+  }
+
+  finger(n) {
+    const s = n[0] === 'R' ? 'Right' : 'Left', L = this.limb[s + 'Hand'], f = n.slice(s.length + 4);
+    if (!L.fresh) { L.fresh = true; L.t = this.time; solveFingers(L, L.size, this.pose[s === 'Right' ? 'fingR' : 'fingL'], L.q, 0.012); }
+    this.D[n].copy(this.D[s + 'Hand']).multiply(L.q[f]);
   }
 
   headLook(t, lazy, lazy2, lg, dz, j) {
@@ -329,11 +348,11 @@ export class Actor {
     face.texture.needsUpdate = true;
     if (level < prev) { this.bumps.forEach((b) => b.mesh.removeFromParent()); this.bumps = []; this.band?.removeFromParent(); this.band = null; this.returnDoppi(); }
     const midZ = (head.front + head.back) / 2;
-    const spots = [[1, V(0.026, head.top - 0.012, midZ + 0.05), 0.017], [3, V(-0.042, head.top - 0.012, midZ + 0.035), 0.021], [5, V(0.0, head.top + 0.002, midZ + 0.02), 0.03]];
+    const spots = [[1, V(0.026, head.top - 0.012, midZ + 0.05), 0.017], [3, V(-0.042, head.top - 0.012, midZ + 0.035), 0.019], [5, V(0.0, head.top + 0.002, midZ + 0.02), 0.025]];
     for (const [lv, at, size] of spots) {
       if (level < lv || this.bumps.some((b) => b.lv === lv)) continue;
       const geo = new THREE.SphereGeometry(size, 24, 16); geo.scale(1, 1.25, 1);
-      const col = new THREE.Color('#b0503f');
+      const col = new THREE.Color('#b8624f');
       const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col, roughness: 0.5 }));
       m.castShadow = true; m.scale.setScalar(0.01);
       this.attachToHead(m, at, euler((at.z - midZ) * 6, 0, -at.x * 9));
@@ -349,6 +368,7 @@ export class Actor {
     if (!this.doppi || this.flying) return;
     this.home = { p: this.doppi.position.clone(), q: this.doppi.quaternion.clone() };
     this.group.parent.attach(this.doppi);
+    this.doppi.visible = true;
     this.flying = { v: dir.clone().multiplyScalar(1.3).add(V(0, 2.4, 0)), t: 0 };
   }
   flyDoppi(dt) {
@@ -359,7 +379,7 @@ export class Actor {
   }
   returnDoppi() {
     if (!this.doppi || !this.home) return;
-    this.h.bone.Head.add(this.doppi); this.doppi.position.copy(this.home.p); this.doppi.quaternion.copy(this.home.q);
+    this.h.bone.Head.add(this.doppi); this.doppi.visible = !this.fp; this.doppi.position.copy(this.home.p); this.doppi.quaternion.copy(this.home.q);
     this.doppi.scale.setScalar((this.h.head.width / 0.17) * 0.9);
     this.flying = null; this.home = null;
   }

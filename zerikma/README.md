@@ -1,6 +1,6 @@
 # Zerikma
 
-Stol atrofida o‘tirib don-donzik (tosh-qaychi-qog‘oz) o‘ynaladigan 3D brauzer o‘yini. Yutgan odam tiyin oladi, tiyinga jihoz sotib olib, raqibning boshiga uradi. Sog‘lig‘i tugagan o‘yinchining boshi yoriladi va o‘yin tugaydi.
+Stol atrofida o‘tirib don-donzik (tosh-qaychi-qog‘oz) o‘ynaladigan 3D brauzer o‘yini. Yutgan odam tiyin oladi, tiyinga jihoz sotib olib, raqibning boshiga uradi. Sog‘lig‘i tugagan o‘yinchining boshi yoriladi va o‘yin tugaydi. O‘yin birinchi shaxsda ko‘rinadi: o‘z qo‘lingiz stolda, raqib ro‘parangizda.
 
 ## Kompyuterda ishga tushirish
 

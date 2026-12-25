@@ -2,8 +2,9 @@ import { Stage, Thumbs } from './stage.js';
 import { CHARACTERS } from './characters.js';
 import { loadPackage } from './human.js';
 import { Local, Online, savedToken } from './net.js';
+import * as Pain from './pain.js';
 import { isMuted, play, setMuted, unlock } from './sound.js';
-import { CHARACTER_IDS, CHOICES, CHOICE_NAMES, ITEMS, MAX_HP, MAX_PLAYERS, STREAK_COINS, WIN_COINS, itemById } from '../shared/rules.js';
+import { CHARACTER_IDS, CHOICES, CHOICE_NAMES, ITEMS, MAX_HP, MAX_PLAYERS, damageLevel, STREAK_COINS, WIN_COINS, itemById } from '../shared/rules.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; };
@@ -31,7 +32,7 @@ const nameOf = (id) => view.players.find((p) => p.id === id)?.name ?? '';
 // ------------------------------------------------------------ menyu
 const other = (c) => CHARACTER_IDS[(CHARACTER_IDS.indexOf(c) + 1) % CHARACTER_IDS.length];
 function toMenu(message) {
-  session?.close(); session = null; view = null; lobby = null; me = null; seated = '';
+  session?.close(); session = null; view = null; lobby = null; me = null; seated = ''; Pain.calm();
   show('menu'); $('who').textContent = CHARACTERS[char].label;
   stage.showMenu(char, other(char));
   if (message) toast(message, 6000);
@@ -97,6 +98,7 @@ function onState(v) {
   if (v.phase !== 'strike') for (const p of v.players) shownHp[p.id] = p.hp;
   else shownHp[v.strike.to] ??= v.strike.hpBefore;
   if (v.phase === 'strike' && !strikeDone(v)) shownHp[v.strike.to] = v.strike.hpBefore;
+  if (v.phase !== 'strike') Pain.setCracks(damageLevel(v.players.find((p) => p.id === me)?.hp ?? MAX_HP));
   paint();
   queue = queue.then(async () => {
     if (!session || view !== v) return;
@@ -134,9 +136,9 @@ function paint() {
   act.className = ''; act.replaceChildren(); $('prompt').textContent = '';
   if (v.phase === 'intro') caption(playing ? 'O‘yin boshlandi' : 'Stolga xush kelibsiz', v.players.length > 2 ? 'Juftliklar navbat bilan o‘ynaydi' : `${nameOf(v.pair[0])} va ${nameOf(v.pair[1])}`);
   else if (v.phase === 'choose') {
-    if (!v.myChoice) caption(v.players.length > 2 ? `${nameOf(v.pair[0])} — ${nameOf(v.pair[1])}` : '');
+    if (!v.myChoice) caption(v.players.length > 2 && !playing ? `${nameOf(v.pair[0])} — ${nameOf(v.pair[1])}` : '');
     if (!playing) { $('prompt').textContent = v.players.find((p) => p.id === me)?.alive ? 'Navbatingiz kelguncha tomosha qiling' : 'Boshingiz yorilgan. Endi tomoshabinsiz'; return; }
-    $('prompt').textContent = v.myChoice ? (v.players.find((p) => p.id === foe).ready ? '' : `${nameOf(foe)} tanlashini kutyapmiz…`) : 'Tanlang';
+    $('prompt').textContent = v.myChoice ? (v.players.find((p) => p.id === foe).ready ? '' : `${nameOf(foe)} tanlashini kutyapmiz…`) : v.players.length > 2 ? `${nameOf(foe)} bilan o‘ynaysiz. Tanlang` : 'Tanlang';
     act.append(...CHOICES.map((c) => { const b = el('button', 'pick' + (v.myChoice ? (v.myChoice === c ? ' sel' : ' dim') : ''), img(thumbs[c]), CHOICE_NAMES[c]); b.dataset.choice = c; b.disabled = !!v.myChoice; b.onclick = () => choose(c); return b; }));
   } else if (v.phase === 'reveal') caption();
   else if (v.phase === 'shop') {
@@ -175,6 +177,8 @@ function choose(c) {
 }
 
 const hooks = {
+  pain: (power, level, final) => { Pain.pain(power, final); if (final) Pain.setCracks(level); },
+  lids: Pain.lids,
   chant: (w) => caption(w),
   revealed(v) {
     const r = v.result; v.shown = true; if (view === v || view.phase === 'reveal') { view.shown = true; }

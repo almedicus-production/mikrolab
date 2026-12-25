@@ -20,12 +20,12 @@ export const CHARACTERS = {
   },
   madina: {
     ...base, label: 'Madina', gender: 0, age: 0.12, muscle: 0.48, weight: 0.5, height: 0.48, asian: 0.62, caucasian: 0.38,
-    skin: 'young_asian_female', skinTint: '#f3dfca', eyes: 'brown', eyebrows: 'eyebrow002', eyelashes: 'eyelashes02',
+    skin: 'young_asian_female', skinTint: '#ecd0b4', eyes: 'brown', eyebrows: 'eyebrow002', eyelashes: 'eyelashes02',
     hair: 'toigo_curled_under_bob', hairColor: '#241a16', clothes: ['female_elegantsuit01', 'shoes03'],
   },
   sardor: {
     ...base, label: 'Sardor', gender: 1, age: 0.2, muscle: 0.66, weight: 0.56, height: 0.6, asian: 0.55, caucasian: 0.45,
-    skin: 'middleage_asian_male', skinTint: '#e2bd97', eyes: 'brownlight', eyebrows: 'eyebrow008',
+    skin: 'middleage_asian_male', skinTint: '#efd0b0', eyes: 'brownlight', eyebrows: 'eyebrow008',
     hair: 'short04', hairColor: '#2a201a', clothes: ['toigo_male_suit_3', 'shoes04'],
   },
   zulfiya: {
