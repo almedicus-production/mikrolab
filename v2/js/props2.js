@@ -25,13 +25,13 @@ function stube(label, { R = .0088, H = .088, color = 0, lvl = 0, band = '#2a7ab0
   const pts = []; for (let k = 0; k <= 8; k++) { const a = k / 8 * Math.PI / 2; pts.push([Math.sin(a) * R, R - Math.cos(a) * R, 0]); }
   pts.push([R, H - .004, 0], [R + .0007, H - .0015, 0], [R - .0003, H, 0]);
   g.add(mesh(lathe(pts, 36), glass({ opacity: .045, edge: [1.8, .55, 1.1] })));
-  const lq = mesh(lathe([[0, R * .35, 0], [R - .0012, R * .9], [R - .0011, R + (H - R) * Math.max(.06, lvl), 0], [R - .0019, R + (H - R) * Math.max(.06, lvl) + .0006, 0], [0, R + (H - R) * Math.max(.06, lvl) + .0004, 0]], 32), liquid(color || 0xdfeaf2, .30, { edge: .3, glow: .04 }));
+  const lq = mesh(lathe([[0, R * .35, 0], [R - .0012, R * .9], [R - .0011, R + (H - R) * Math.max(.06, lvl), 0], [R - .0019, R + (H - R) * Math.max(.06, lvl) + .0006, 0], [0, R + (H - R) * Math.max(.06, lvl) + .0004, 0]], 32), liquid(color || 0xdfeaf2, .52, { edge: .25, glow: .06 }));
   lq.renderOrder = -1; lq.visible = lvl > 0; g.add(lq); g.userData.lq = lq; g.userData.R = R; g.userData.H = H; g.userData.mouth = H + .004;
   if (label) g.add(wrap(T.labelTex({ title: label, band, w: 256, h: 150, fit: .8 }), R + .0003, .014, H * .62, 2.1));
   return g;
 }
 // probirka shtativi (yog'och): ustki taxta teshikli
-function rackBase(w, d, cols, rows, sx, sz) {
+function rackBase(w, d, cols, rows, sx, sz, topY = .036) {
   const g = new THREE.Group(), wm = wood();
   const plate = (y, holes) => {
     const s = new THREE.Shape(), r = .004;
@@ -41,8 +41,8 @@ function rackBase(w, d, cols, rows, sx, sz) {
     const uv = e.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 5, uv.getY(i) * 5);
     e.rotateX(-Math.PI / 2); return mesh(e, wm, { pos: [0, y, 0] });
   };
-  g.add(plate(.002, false), plate(.052, true));
-  for (const x of [-w / 2 + .006, w / 2 - .006]) for (const z of [-d / 2 + .006, d / 2 - .006]) g.add(mesh(RB(.010, .050, .010, .002), wm, { pos: [x, .030, z] }));
+  g.add(plate(.002, false), plate(topY, true));
+  for (const x of [-w / 2 + .006, w / 2 - .006]) for (const z of [-d / 2 + .006, d / 2 - .006]) g.add(mesh(RB(.010, topY - .002, .010, .002), wm, { pos: [x, topY / 2, z] }));
   return g;
 }
 

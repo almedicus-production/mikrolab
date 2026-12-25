@@ -96,6 +96,7 @@ export function buildTubes(list) {
     g.add(wrap(T.handLabel(t.label, 256, 190), R + .0003, .026, .110, 2.15));
     g.userData.plug = plug; const id = 'tube' + i, it = reg(id, `Probirka: ${t.label}`, g, { occ: [.012, .05] }); tubes.push(it);
   });
+  if (decor.rack) decor.rack[0].visible = list.length > 0;      // bo'sh shtativ stolda turmaydi
 }
 export const TUBE = { L: TUBE_L, slantY: .052, wall: .10 };
 
@@ -323,11 +324,11 @@ function buildPinset(p) {
   g.position.copy(p).add(V(.009, .0045, .004)); g.quaternion.copy(dirQ(-.10, 1, -.05)); pinset.it = reg('pinset', 'Pinset', g, { base: j, heldQ: EQ(.62, 0, -.72), lift: .12, grip: { at: V(0, .092, 0), axis: V(0, 1, 0), pose: 'pen', homeDir: V(.5, .7, .5) }, snd: 'tweez' }); pinset.jar = j;
 }
 export const spreader = {};
-function buildSpreader() { const g = slideMesh([' ', ' ']); g.userData.fr.visible = false; g.position.set(.292, .0011, .205); g.rotation.y = -.22; spreader.g = g; const hit = new THREE.Mesh(new THREE.BoxGeometry(.08, .012, .036)); hit.position.y = .005; hit.visible = false; hit.userData.hit = true; g.add(hit); reg('spreader', 'Silliq oyna', g, { heldQ: EQ(0, 0, .5), grip: { at: V(.030, .0006, 0), pose: 'slide' }, snd: 'glass' }); }
+function buildSpreader() { const g = slideMesh([' ', ' ']); g.userData.fr.visible = false; g.position.set(.392, .0011, .185); g.rotation.y = -.22; spreader.g = g; const hit = new THREE.Mesh(new THREE.BoxGeometry(.08, .012, .036)); hit.position.y = .005; hit.visible = false; hit.userData.hit = true; g.add(hit); reg('spreader', 'Silliq oyna', g, { heldQ: EQ(0, 0, .5), grip: { at: V(.030, .0006, 0), pose: 'slide' }, snd: 'glass' }); }
 // Tanlangan ishga mos stol: flakonlar, qo'shimcha jihozlar, keraksizlarini olib qo'yish
 // ---------------- 5–11-ishlar: Petri kosachasi, termostat, disklar ----------------
 export const plate = {}, incub = {};
-export const PLATE_HOME = V(-.075, 0, .115), INC_POS = V(-.235, 0, -.355);
+export const PLATE_HOME = V(.025, 0, .135), INC_POS = V(-.235, 0, -.355);
 function buildPlate() {
   const g = new THREE.Group(); g.position.copy(PLATE_HOME); const gl = glass({ opacity: .05, edge: [2.1, .5, 1.1], side: THREE.FrontSide }), R0 = .046;
   const dish = new THREE.Group(); dish.add(mesh(lathe([[0, .0012, 0], [R0 - .003, .0012], [R0 - .0025, .0038, .002], [R0 - .0025, .0152, .004]], 80), gl));
@@ -376,7 +377,7 @@ function buildSaliva(p) {
 // 7-ish: oksidaza disklari flakoni, ish daftari va oynachadagi disk o'rinlari
 export const oxd = {};
 function buildBiochem() {
-  const v = new THREE.Group(); v.position.set(.30, 0, .13); const R0 = .011;
+  const v = new THREE.Group(); v.position.set(.252, 0, .105); const R0 = .011;
   v.add(mesh(lathe([[0, .0012, 0], [R0 - .003, .0012], [R0, .004, .003], [R0, .030, .004], [R0 - .0014, .0325, .001], [0, .0325, 0]], 48), glass({ opacity: .06, edge: [2, .5, 1.1] })));
   for (let i = 0; i < 5; i++) v.add(mesh(new THREE.CylinderGeometry(.0032, .0032, .0005, 24), std(0xfbfbf6, { roughness: .85 }), { pos: [(i % 2 - .5) * .003, .003 + i * .0008, ((i >> 1) - .5) * .003], rot: [0, i, .02 * i] }));
   v.add(mesh(lathe([[0, .0325, 0], [R0 - .0012, .0328], [R0 - .001, .040], [0, .040, 0]], 32), phys(0x2f6f8f, { roughness: .45 })));
@@ -405,13 +406,14 @@ export function setBench(o) {
   if (o.vidal) { P2.buildVidal(); for (const id of ['vrow0', 'vrow1', 'vrow2', 'serum', 'dg_ty', 'dg_pa', 'dg_pb']) extras[id] = 1; }
   if (o.ascoli) { P2.buildAscoli(); for (const id of ['ptube0', 'ptube1', 'pser', 'pext']) extras[id] = 1; }
   if (o.slant) { buildSlant(V(-.33, 0, .12)); extras.slant = 1; }
-  if (o.discs === 'hexa') { buildBox('abxbox', 'Hexa disklar qutichasi', V(.30, 0, .13), 'HEXA|disk', 0xc9b6e6, 0xc9b6e6); extras.abxbox = 1; }
+  if (o.discs === 'hexa') { buildBox('abxbox', 'Hexa disklar qutichasi', V(.252, 0, .105), 'HEXA|disk', 0xc9b6e6, 0xc9b6e6); extras.abxbox = 1; }
   if (o.biochem) { buildBiochem(); extras.oxvial = 1; extras.notebook = 1; }
-  if (o.discs === 'paper') { buildBox('discbox', 'Steril qog\'oz disklar', V(.30, 0, .13), 'STERIL|DISKLAR', 0xdfe3e6, 0xfbfbf6); extras.discbox = 1; buildSaliva(V(.235, 0, .215)); extras.saliva = 1; }
+  if (o.discs === 'paper') { buildBox('discbox', 'Steril qog\'oz disklar', V(.252, 0, .105), 'STERIL|DISKLAR', 0xdfe3e6, 0xfbfbf6); extras.discbox = 1; buildSaliva(V(.205, 0, .225)); extras.saliva = 1; }
   if (o.slideText) { const t = slideMesh(o.slideText).userData.fr.material.map; slide.g.userData.fr.material.map = t; slide.g.userData.fr.material.needsUpdate = true; }
   const hide = new Set(o.hide || []);
   for (const id of ['slidebox', 'wash', 'paper', 'tray', 'micro', 'loop', 'b_oil', 'match', 'lamp']) { const it = items[id]; if (!it) continue; const v = !hide.has(id); it.obj.visible = v; if (it.base) it.base.visible = v; }
   decor.rest[0].visible = !hide.has('loop');
+  decor.match[0].visible = !hide.has('match');
   o.build?.(); caustics();
 }
 export { reg, wrap };
