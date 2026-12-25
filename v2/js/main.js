@@ -4,7 +4,8 @@ import * as E from './engine.js';
 import { buildRoom, OCC } from './room.js';
 import * as P from './props.js';
 import { loadHands, initHands, updateHands, letGo } from './hands.js';
-import { S, resetState, ui, resolve, stepLab, violate, cfg, hazard } from './core.js';
+import { S, resetState, ui, resolve, stepLab, violate, cfg, hazard, incubate, redrawPlate } from './core.js';
+import { PlateView, ABX, LYSO_STD, newLysoAct, sir, isoCount, lysoMg } from './plate.js';
 import { $, refresh, resetUI, stepTimer, showResult, cur, hint } from './ui.js';
 import { doAction, stepInteract, measure, setDemoTarget } from './interact.js';
 import { stepTweens } from './anim.js';
@@ -22,6 +23,9 @@ const LABS = [
   { id: 'burri', short: `3 · Burri–Gins`, mod: () => import('./labs/burri.js') },
   { id: 'neisser', short: `4 · Neysser`, mod: () => import('./labs/neisser.js') },
   { id: 'ziehl', short: `10 · Sil-Nilsen`, mod: () => import('./labs/ziehl.js') },
+  { id: 'culture', short: `5–6 · Ekish`, mod: () => import('./labs/culture.js') },
+  { id: 'abx', short: `8 · Antibiotiklar`, mod: () => import('./labs/abx.js') },
+  { id: 'lyso', short: `11 · Lizotsim`, mod: () => import('./labs/lyso.js') },
   { id: 'cand', short: `19 · Kandida`, mod: () => import('./labs/cand.js') },
 ];
 let lab = gram; cfg.lab = gram; const bar = $('load').querySelector('u'), prog = k => { bar.style.width = k * 100 + '%'; return new Promise(r => setTimeout(r)); };
@@ -69,7 +73,7 @@ async function pickLab(id) {
   const e = LABS.find(l => l.id === id); if (!e || lab.id === id || loading) return; loading = id;
   document.querySelectorAll('#labs button').forEach(b => b.classList.toggle('on', b.dataset.lab === id));
   try { const m = await e.mod(); lab = m.default || m; } catch (err) { console.error(err); ui.toast(`Ishni yuklab bo'lmadi.`, 'warn'); loading = null; return; }
-  cfg.lab = lab; P.setBench({ bottles: ['nacl', 'cv', 'lug', 'alc', 'fuk'], ...lab.bench }); P.buildTubes(lab.tubes(false)); occList(); measure();
+  cfg.lab = lab; P.setBench({ ...lab.bench }); P.buildTubes(lab.tubes(false)); if (lab.bench?.plate) redrawPlate(); occList(); measure();
   $('sLead').textContent = lab.title; $('sSub').textContent = lab.task; loading = null; sfx('click');
 }
 $('labs').innerHTML = LABS.map(l => `<button data-lab="${l.id}"${l.id === lab.id ? ' class="on"' : ''}>${l.short}</button>`).join('');
@@ -77,7 +81,7 @@ document.querySelectorAll('#labs button').forEach(b => b.onclick = () => pickLab
 $('sSub').textContent = lab.task;
 
 function start(mode) {
-  resetState(); resetUI(); S.mode = mode; S.lab = lab.id; S.tubes = lab.tubes(mode === 'exam'); P.buildTubes(S.tubes); lab.onStart?.(); occList(); measure(); document.body.className = mode === 'exam' ? 'exam' : 'train';
+  resetState(); resetUI(); S.mode = mode; S.lab = lab.id; S.tubes = lab.tubes(mode === 'exam'); P.buildTubes(S.tubes); if (lab.bench?.plate) { S.lysoAct = newLysoAct(); redrawPlate(); } lab.onStart?.(); occList(); measure(); document.body.className = mode === 'exam' ? 'exam' : 'train';
   $('task').innerHTML = `${lab.no} · ${lab.title}<em>${mode === 'exam' ? 'Imtihon' : 'Mashq'}</em>`; $('mQuiz').innerHTML = lab.quiz.map(([v, t, g]) => `<label><input type="checkbox" value="${v}"><span>${t}${g && mode === 'train' ? ` <small>(${g})</small>` : ''}</span></label>`).join('');
   intro.on = false; resetView(); setSpeed(1); sfx('ok'); shadowT = 1; refresh(lab); if (mode === 'exam') ui.toast(`Imtihon boshlandi. Ko'rsatmalar yo'q — ishni xotiradan bajaring.`);
 }
@@ -85,6 +89,52 @@ $('btnTrain').onclick = () => start('train'); $('btnExam').onclick = () => start
 $('btnSteps').onclick = () => $('steps').classList.toggle('hidden'); $('stepsClose').onclick = () => $('steps').classList.add('hidden'); $('btnView').onclick = resetView; $('btnGear').onclick = () => $('quality').classList.toggle('hidden');
 const mb = $('btnMute'), mico = () => { mb.innerHTML = icon(muted ? 'mute' : 'sound'); }; if (store('mikrolab2_mute') === '1') mute(true); mico(); mb.onclick = () => { mute(!muted); store('mikrolab2_mute', muted ? '1' : '0'); mico(); };
 $('btnFinish').onclick = () => { if (S.busy || S.demo) return; if (!S.finished) { if (S.lamp) hazard('lampOn'); S.finished = true; } showResult(lab); };
+
+// ---------------- Kosacha va termostat oynalari ----------------
+const pview = new PlateView(); let pmode = null;
+ui.openPlate = async mode => {
+  pmode = mode; const side = $('pSide'), train = S.mode === 'train', P = S.plate, info = () => $('pInfo');
+  $('pTitle').textContent = mode === 'pick' ? `Toza kultura olish` : mode === 'abx' || mode === 'lyso' ? `Zonalarni o'lchash` : `Koloniyalarni o'rganish`;
+  if (mode === 'lyso') { const A = S.lysoAns ? { ...S.lysoAns } : {};
+    side.innerHTML = `<p class="muted">Lineykani sudrab, o'sishdan to'xtagan shaffof zonaning diametrini o'lchang. Bosib tursangiz — lupa.</p>
+      <div class="rrot"><button data-rot="-1">Burish ↺</button><button data-rot="1">Burish ↻</button></div>
+      <label class="zrow">Zona diametri: <input id="lZone" type="number" min="0" max="40" step="0.5" value="${A.zone ?? ''}"> mm</label>
+      <p class="muted">Standart jadval bo'yicha lizotsim miqdorini tanlang:</p>
+      <div class="sir" data-k="mg">${LYSO_STD.map(b => `<button data-v="${b.mg}" class="${A.mg === b.mg ? 'on' : ''}">${b.mg}</button>`).join('')}</div>
+      <table><tr><th>Zona (mm)</th><th>Lizotsim</th></tr>${LYSO_STD.map(b => `<tr><td>${b.hi > 90 ? `${b.lo} dan yuqori` : `${b.lo}–${b.hi}`}</td><td>${b.mg} mg%</td></tr>`).join('')}</table>
+      <button class="glass pill pri" id="pSave">Natijani saqlash</button>`;
+    side.querySelectorAll('[data-rot]').forEach(b => b.onclick = () => pview.rotate(+b.dataset.rot * Math.PI / 12));
+    side.querySelectorAll('.sir button').forEach(b => b.onclick = () => { A.mg = +b.dataset.v; b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
+    $('pSave').onclick = () => { const z = parseFloat($('lZone').value); if (!(z > 0) || A.mg == null) { ui.toast(`Zona diametrini kiriting va jadvaldan mg% ni tanlang.`, 'warn'); return; } S.lysoAns = { zone: z, mg: A.mg }; S.f.lysoAnswered = true; ui.toast(`Natija saqlandi.`, 'ok'); sfx('ok'); };
+  } else if (mode === 'abx') { const ans = S.abxAns ? { ...S.abxAns } : {};
+    side.innerHTML = `<p class="muted">Lineykani sudrab zona diametrini o'lchang, so'ng har disk uchun S / I / R ni belgilang.</p>
+      <div class="rrot"><button data-rot="-1">Burish ↺</button><button data-rot="1">Burish ↻</button></div>
+      <table><tr><th>Disk</th><th>R ≤</th><th>S ≥</th><th>Natija</th></tr>${ABX.map(a => `<tr><td><b>${a.id}</b> ${a.name}</td><td>${a.r}</td><td>${a.s}</td><td class="sir" data-id="${a.id}">${['S', 'I', 'R'].map(v => `<button data-v="${v}" class="${ans[a.id] === v ? 'on' : ''}">${v}</button>`).join('')}</td></tr>`).join('')}</table>
+      <p class="muted">S — sezgir, I — o'rtacha, R — chidamli (zona diametri, mm)</p><button class="glass pill pri" id="pSave">Natijani saqlash</button>`;
+    side.querySelectorAll('[data-rot]').forEach(b => b.onclick = () => pview.rotate(+b.dataset.rot * Math.PI / 12));
+    side.querySelectorAll('.sir button').forEach(b => b.onclick = () => { ans[b.parentNode.dataset.id] = b.dataset.v; b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
+    $('pSave').onclick = () => { S.abxAns = ans; S.f.abxAnswered = true; ui.toast(`Natija saqlandi.`, 'ok'); sfx('ok'); };
+  } else if (mode === 'pick') side.innerHTML = `<p>Qovuzloq qo'lingizda. <b>Alohida yotgan</b> (boshqalariga tegmagan) koloniyaga teging.</p><p class="muted">Bosib tursangiz — lupa ochiladi.</p><div id="pInfo"></div>`;
+  else { const A = S.plateAns || {};
+    side.innerHTML = `<p class="muted">Bosib tursangiz — lupa. Koloniyaga tegsangiz, o'lchami ko'rsatiladi.</p><div id="pInfo"></div>
+      <div class="pq">${[['iso', `Alohida (izolyatsiyalangan) koloniyalar hosil bo'lgan`], ['sa', `Oltin-sariq, qavariq, yaltiroq mayda koloniyalar`, `S. aureus`], ['ec', `Kulrang-oq, nam, yassiroq o'rtacha koloniyalar`, `E. coli`], ['contam', `Begona koloniyalar (mog'or, quruq burishgan)`]]
+        .map(([v, t, n]) => `<label><input type="checkbox" value="${v}" ${A[v] ? 'checked' : ''}><span>${t}${n && train ? ` <small>(${n})</small>` : ''}</span></label>`).join('')}</div>
+      <button class="glass pill pri" id="pSave">Xulosani saqlash</button>`;
+    $('pSave').onclick = () => { const a = {}; side.querySelectorAll('.pq input').forEach(i => a[i.value] = i.checked); S.plateAns = a; S.f.plateAnswered = true; ui.toast(`Xulosa saqlandi.`, 'ok'); sfx('ok'); };
+  }
+  pview.open(P, mode === 'pick' ? 'pick' : mode, c => {
+    const d = (c.r * 2).toFixed(1);
+    if (pmode === 'pick') { if (S.loop.temp > 120) { sfx('sizzle'); hazard('hotAgar'); } S.picked = c; S.f.colonyPicked = true; S.loop.culture = [c.sp]; S.loop.dirty = true; S.loop.sterile = false;
+      if (info()) info().innerHTML = `<p>${c.iso ? `Alohida koloniya olindi (≈${d} mm).` : `Bu koloniya boshqalarga tegib turibdi — toza kultura kafolatlanmaydi.`}</p>`;
+      setTimeout(() => { pview.close(); S.plateOpen = false; }, 900); }
+    else if (info()) info().innerHTML = `<p>Tanlangan koloniya: ≈ <b>${d} mm</b>${c.iso ? ', alohida' : ', boshqalarga tegib turibdi'}.</p>`;
+  });
+  S.plateOpen = true;
+};
+$('pClose').onclick = () => { pview.close(); S.plateOpen = false; };
+ui.openIncub = async () => { $('incub').classList.remove('hidden'); };
+$('incClose').onclick = () => $('incub').classList.add('hidden');
+document.querySelectorAll('[data-hours]').forEach(b => b.onclick = async () => { $('incub').classList.add('hidden'); await incubate(+b.dataset.hours); });
 
 // ---------------- Avariya haqida xabar va imtihondan chetlashtirish ----------------
 let accT = 0;
@@ -126,4 +176,4 @@ function frame() {
 // yashirin oynada rAF to'xtaydi — harakatlar osilib qolmasligi uchun taymer ham bor
 function next() { if (pending) return; pending = true; let done = false; const run = () => { if (done) return; done = true; pending = false; frame(); }; requestAnimationFrame(run); setTimeout(run, 150); }
 snap(); next(); setTimeout(() => { $('load').classList.add('out'); setTimeout(() => $('load').remove(), 900); }, 120);
-window.__lab = { S, E, P, resolve, doAction, step, get lab() { return lab; }, micro, start, showMe, setSpeed, frameShot, endShot, snap, THREE };
+window.__lab = { S, E, P, resolve, doAction, step, ABX, sir, isoCount, lysoMg, get lab() { return lab; }, micro, start, showMe, setSpeed, frameShot, endShot, snap, THREE };

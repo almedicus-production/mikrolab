@@ -33,11 +33,13 @@ export const POSES = {
   slide: { f: [[0.993, 0.1, 0.605, -0.133], [1.403, 0.901, 0.498, 0.005], [1.31, 1.207, 0.688, -0.01], [1.25, 1.25, 0.8, -0.05]], t: [0.494, 1.264, -0.051, -0.247], c: [-0.02523, -0.06113, -0.00419], rq: [0.1731, 0.8152, -0.2386, 0.4986] },
   // filtr qog'oz
   paper: { f: [[0.611, 0.949, 0.957, -0.125], [0.764, 0.322, 0.589, 0.078], [0.9, 0.793, 0.413, 0], [1, 0.85, 0.45, -0.03]], t: [0.068, 1.017, -0.067, 0.293], c: [-0.0317, -0.05017, -0.01627], rq: [0.5917, 0.7476, 0.2929, 0.0728] },
+  // Petri kosachasi: bosh barmoq qopqoqda, barmoqlar taglikda
+  dish: { f: [[0.11, 1.403, 0.137, -0.007], [0.446, 1.298, 0.421, -0.092], [0.801, 1.009, 0.585, -0.01], [1, 1.1, 0.649, -0.05]], t: [-0.238, 1.161, 0.341, 0.165], c: [-0.05156, -0.06774, -0.03577], a: [0.132, 0.851, -0.509] },
   // qog'oz ustidan bosish
   press: { f: [[0.816, 0.099, 0.05, 0.142], [0.69, 0.738, 0.047, 0.002], [0.888, 0.562, 0.055, 0.034], [0.9, 0.5, 0.3, -0.03]], t: [0.316, 0.4, 0.1, 0.108], c: [-0.03643, -0.07334, 0.01242], rq: [0.5979, 0.6092, 0.5005, 0.1445] },
 };
 // jimjiloq va nomsiz barmoq bo'sh bo'lgan ushlashlarda tiqin ham o'sha qo'lda turadi; 'open' — tiqinni olish/qo'yish uchun barmoqlar ochiladi
-for (const k of ['drop', 'dropS', 'cap', 'match']) POSES[k + 'plug'] = { ...POSES[k], f: [POSES[k].f[0], POSES[k].f[1], POSES.penplug.f[2], POSES.penplug.f[3]] };
+for (const k of ['drop', 'dropS', 'cap', 'match', 'dish']) POSES[k + 'plug'] = { ...POSES[k], f: [POSES[k].f[0], POSES[k].f[1], POSES.penplug.f[2], POSES.penplug.f[3]] };
 for (const k of ['pen', 'drop', 'dropS']) POSES[k + 'open'] = { ...POSES[k], f: [POSES[k].f[0], POSES[k].f[1], [.42, .75, .45, .02], [.12, .45, .35, -.04]] };
 export const PLUG = { at: V(0, .010, 0), c: V(0.00152, -0.0228, 0.03592), a: V(0.394, 0.518, -0.759) };       // tiqinning qo'ldagi o'rni
 let src = null;

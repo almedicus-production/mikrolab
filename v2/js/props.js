@@ -324,6 +324,54 @@ function buildPinset(p) {
 export const spreader = {};
 function buildSpreader() { const g = slideMesh([' ', ' ']); g.userData.fr.visible = false; g.position.set(.292, .0011, .205); g.rotation.y = -.22; spreader.g = g; const hit = new THREE.Mesh(new THREE.BoxGeometry(.08, .012, .036)); hit.position.y = .005; hit.visible = false; hit.userData.hit = true; g.add(hit); reg('spreader', 'Silliq oyna', g, { heldQ: EQ(0, 0, .5), grip: { at: V(.030, .0006, 0), pose: 'slide' }, snd: 'glass' }); }
 // Tanlangan ishga mos stol: flakonlar, qo'shimcha jihozlar, keraksizlarini olib qo'yish
+// ---------------- 5–11-ishlar: Petri kosachasi, termostat, disklar ----------------
+export const plate = {}, incub = {};
+export const PLATE_HOME = V(-.075, 0, .115), INC_POS = V(-.235, 0, -.355);
+function buildPlate() {
+  const g = new THREE.Group(); g.position.copy(PLATE_HOME); const gl = glass({ opacity: .05, edge: [2.1, .5, 1.1], side: THREE.FrontSide }), R0 = .046;
+  const dish = new THREE.Group(); dish.add(mesh(lathe([[0, .0012, 0], [R0 - .003, .0012], [R0 - .0025, .0038, .002], [R0 - .0025, .0152, .004]], 80), gl));
+  plate.cv = document.createElement('canvas'); plate.cv.width = plate.cv.height = 1024; plate.tex = new THREE.CanvasTexture(plate.cv); plate.tex.colorSpace = THREE.SRGBColorSpace; plate.tex.anisotropy = 8;
+  const agar = mesh(new THREE.CylinderGeometry(R0 - .0035, R0 - .0035, .0062, 72), phys(0xffffff, { map: plate.tex, roughness: .16, clearcoat: .55, clearcoatRoughness: .2 }), { pos: [0, .0043, 0] }); dish.add(agar); plate.agar = agar;
+  const lid = new THREE.Group(); lid.add(mesh(lathe([[R0, .0032, 0], [R0, .0168, .002], [R0 - .0028, .0172, .002], [0, .0172, 0]], 80), gl)); dish.add(lid); plate.lid = lid; plate.dish = dish; g.add(dish);
+  g.userData.occ = [.047, .006]; reg('plate', 'Petri kosachasi', g, { occ: [.047, .006], lift: .05, snd: 'dish', grip: { at: V(0, .010, 0), axis: V(0, 1, 0), pose: 'dish', homeDir: V(.3, .8, .5) } }); plate.g = g;
+}
+export function drawPlateTex(fn) { const c = plate.cv.getContext('2d'); c.clearRect(0, 0, 1024, 1024); fn(c, 1024); plate.tex.needsUpdate = true; }
+function buildIncub() {
+  const g = new THREE.Group(); g.position.copy(INC_POS); g.rotation.y = .12; const W = .20, H = .175, D = .17, en = M.enamel(), st = M.steel();
+  g.add(mesh(RB(W, H, D, .006, 4), en, { pos: [0, H / 2, 0] }));
+  const door = new THREE.Group(); door.position.set(-W / 2 + .004, H / 2, D / 2 - .002); const dr = mesh(RB(W - .012, H - .014, .008, .004, 3), en, { pos: [(W - .012) / 2, 0, 0] }); door.add(dr);
+  door.add(mesh(new THREE.PlaneGeometry(W * .52, H * .46), glass({ opacity: .10, edge: [2, .5, 1.2] }), { pos: [(W - .012) / 2, .012, .005], cast: false }));
+  door.add(mesh(new THREE.CapsuleGeometry(.0042, .036, 4, 12), st, { pos: [W - .028, -.004, .009] })); g.add(door); incub.door = door;
+  const disp = mesh(new THREE.PlaneGeometry(.05, .016), std(0xffffff, { emissive: 0xff8c3a, emissiveIntensity: .8, roughness: .3, map: T.canvasTex(256, 80, (c, w, h) => { c.fillStyle = '#140d08'; c.fillRect(0, 0, w, h); c.fillStyle = '#ff9a46'; c.font = '700 48px "Courier New", monospace'; c.textAlign = 'center'; c.fillText('37.0', w / 2, 58); }, { hi: 2 }) }), { pos: [-.034, H - .022, D / 2 + .007], cast: false }); g.add(disp); incub.disp = disp;
+  g.add(mesh(new THREE.PlaneGeometry(.07, .012), std(0xffffff, { roughness: .4, map: T.canvasTex(320, 56, (c, w, h) => { c.fillStyle = '#cfd4d6'; c.fillRect(0, 0, w, h); c.fillStyle = '#1b4c78'; c.font = '700 34px Onest, sans-serif'; c.textAlign = 'center'; c.fillText('TERMOSTAT TS-80', w / 2, 40); }, { hi: 2 }) }), { pos: [.04, H - .022, D / 2 + .007], cast: false }));
+  g.userData.occ = [.10, .02]; reg('incub', 'Termostat (37 °C)', g, { occ: [.10, .02] }); incub.g = g;
+}
+export const INC_SLOT = () => incub.g.localToWorld(V(.0, .055, .01));
+function buildSlant(p) {
+  const g = new THREE.Group(); g.position.copy(p); g.rotation.y = -.2; const R0 = .0092, L = .148;
+  const pts = []; for (let k = 0; k <= 8; k++) { const a = k / 8 * Math.PI / 2; pts.push([Math.sin(a) * R0, R0 - Math.cos(a) * R0, 0]); } pts.push([R0, L - .004, 0], [R0 + .0009, L - .0006, 0], [R0 - .0003, L, 0]);
+  g.add(mesh(lathe(pts, 40), glass({ opacity: .045, edge: [1.8, .55, 1.1] })));
+  const A = new THREE.SphereGeometry(R0 - .0011, 30, 20), ap = A.attributes.position, top = z => .060 - z / R0 * .028;
+  for (let k = 0; k < ap.count; k++) { let y = ap.getY(k), x = ap.getX(k), z = ap.getZ(k); if (y > 0) { const sgm = Math.min(1, y / R0 * 3), l = Math.hypot(x, z), m = y / R0 > .34 ? Math.cos(Math.asin(y / R0)) / Math.cos(Math.asin(.34)) : 1, kx = l ? (R0 - .0011) * m / l : 0; x *= kx; z *= kx; y = R0 + (top(z) - R0) * sgm; } else y += R0; ap.setXYZ(k, x, y, z); }
+  A.computeVertexNormals(); g.add(mesh(A, liquid(0xc99a45, .8, { edge: .15, glow: .16, tint: [.9, .85, .7] })));
+  g.add(mesh(noisy(lathe([[0, -.020, 0], [.0062, -.019, .003], [.0078, -.008], [.0078, 0], [.0094, .002, .003], [.0112, .008, .006], [.0108, .016, .006], [.0062, .0205, .004], [0, .0215, 0]], 44), .00038, 420, 3), M.cotton(), { pos: [0, L, 0] }));
+  g.add(wrap(T.handLabel(`Qiyshiq GPA`, 256, 190), R0 + .0003, .026, .110, 2.15));
+  const st = new THREE.Group(); st.position.copy(p); st.add(mesh(lathe([[0, 0, 0], [.021, 0], [.021, .004], [.013, .006], [.013, .030], [.0115, .030]], 40), wood())); world.add(st); st.userData.occ = [.02, .006];
+  g.position.y = .006; reg('slant', 'Qiyshiq GPA probirkasi', g, { base: st, occ: [.012, .05], snd: 'tube' });
+}
+function buildBox(id, name, p, lab, col, fill) {
+  const g = new THREE.Group(); g.position.copy(p); g.rotation.y = .18;
+  g.add(mesh(RB(.044, .019, .030, .0016, 2), phys(col, { roughness: .4, clearcoat: .3 }), { pos: [0, .0095, 0] }));
+  g.add(mesh(new THREE.PlaneGeometry(.040, .026).rotateX(-Math.PI / 2), std(0xffffff, { roughness: .7, map: T.canvasTex(320, 200, (c, w, h) => { c.fillStyle = '#f4f2ec'; c.fillRect(0, 0, w, h); c.fillStyle = col === 0xc9b6e6 ? '#5b3e8c' : '#20506e'; c.font = '700 30px Onest, sans-serif'; c.textAlign = 'center'; lab.split('|').forEach((t, i) => c.fillText(t, w / 2, 70 + i * 40, w * .9)); }, { hi: 2 }) }), { pos: [0, .0192, 0], cast: false }));
+  if (fill) { const d = new THREE.Group(); for (let i = 0; i < 4; i++) d.add(mesh(new THREE.CylinderGeometry(.0030, .0030, .0004, 24), std(fill, { roughness: .85 }), { pos: [(i % 2 - .5) * .009, .0196 + i * .0005, ((i >> 1) - .5) * .008] })); g.add(d); }
+  world.add(g); g.userData.occ = [.021, .006]; reg(id, name, g, { occ: [.021, .006] });
+}
+function buildSaliva(p) {
+  const g = new THREE.Group(); g.position.copy(p); const R0 = .011, H = .052;
+  g.add(mesh(lathe([[0, .0012, 0], [R0 - .003, .0012], [R0, .004, .003], [R0, H, .004], [R0 - .0016, H + .002, .001], [0, H + .002, 0]], 48), glass({ opacity: .05, edge: [2, .5, 1.1] })));
+  g.add(mesh(lathe([[0, .003, 0], [R0 - .0018, .003], [R0 - .0016, H * .55, 0], [0, H * .55, 0]], 40), liquid(0xe8efe6, .22, { edge: .3, glow: .04 })));
+  g.add(wrap(T.handLabel(`So'lak`, 200, 150), R0 + .0003, .018, .024, 2.2)); world.add(g); g.userData.occ = [.012, .02]; reg('saliva', `So'lak namunasi`, g, { occ: [.012, .02] });
+}
 export const decor = {};
 const extras = {};
 function dispose(id) { const it = items[id]; if (!it) return; for (const o of [it.obj, it.base]) if (o) { world.remove(o); o.traverse(m => { if (m.isMesh) m.geometry.dispose(); }); } delete items[id]; delete extras[id]; }
@@ -333,6 +381,10 @@ export function setBench(o) {
   bottles(o.bottles || ['nacl', 'cv', 'lug', 'alc', 'fuk']);
   if (o.pinset) { buildPinset(V(o.pinset[0], 0, o.pinset[1])); extras.pinset = 1; }
   if (o.spreader) { buildSpreader(); extras.spreader = 1; }
+  if (o.plate) { buildPlate(); buildIncub(); extras.plate = 1; extras.incub = 1; }
+  if (o.slant) { buildSlant(V(-.33, 0, .12)); extras.slant = 1; }
+  if (o.discs === 'hexa') { buildBox('abxbox', 'Hexa disklar qutichasi', V(.30, 0, .13), 'HEXA|disk', 0xc9b6e6, 0xc9b6e6); extras.abxbox = 1; }
+  if (o.discs === 'paper') { buildBox('discbox', 'Steril qog\'oz disklar', V(.30, 0, .13), 'STERIL|DISKLAR', 0xdfe3e6, 0xfbfbf6); extras.discbox = 1; buildSaliva(V(.235, 0, .215)); extras.saliva = 1; }
   if (o.slideText) { const t = slideMesh(o.slideText).userData.fr.material.map; slide.g.userData.fr.material.map = t; slide.g.userData.fr.material.needsUpdate = true; }
   const hide = new Set(o.hide || []);
   for (const id of ['slidebox', 'wash', 'paper', 'tray', 'micro', 'loop', 'b_oil', 'match', 'lamp']) { const it = items[id]; if (!it) continue; const v = !hide.has(id); it.obj.visible = v; if (it.base) it.base.visible = v; }
