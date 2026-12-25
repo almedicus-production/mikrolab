@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { gunzipSync } from '../../vendor/three/fflate.module.js';
 import { EXPRESSIONS } from './human-config.js';
+import { refine, mapSkin, sculptHands, skinMaterial, eyeMaterial } from './skin.js';
 
 const ROOT = new URL('../../assets/human/', import.meta.url).href;
 const V3 = THREE.Vector3;
@@ -80,7 +81,7 @@ export const loadPackage = () => (packagePromise ??= (async () => {
     m?.idx.forEach((v, i) => { for (let k = 0; k < 3; k++) full[v * 3 + k] = m.d[i * 3 + k]; });
     return full;
   });
-  return { man, base, morph, body, exprDeltas, glb: new Map(), tex: new Map() };
+  return { man, base, morph, body, exprDeltas, units, glb: new Map(), tex: new Map() };
 })().catch((e) => { packagePromise = null; throw e; }));
 
 function texture(pkg, file, srgb = true) {
@@ -145,32 +146,40 @@ function weldNormals(geo, refs, rw, off) {
   for (let i = 0; i < n.count; i++) { const s = sums.get(keys[i]); n.setXYZ(i, s.x, s.y, s.z); }
 }
 
+const EYES = { brown: '#4a2410', brownlight: '#7a4a20', green: '#48512e' };
+
+/** Sochning ikki yarmi tutashgan joyda bir xil nuqtalar normali o'rtachalanadi — o'rtadagi chok yo'qoladi. */
+function weldHair(geo) {
+  const p = geo.attributes.position, n = geo.attributes.normal, at = new Map(), a = new V3(), b = new V3(), out = n.array.slice();
+  for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i)].map((v) => Math.round(v * 2500)).join(); (at.get(k) ?? at.set(k, []).get(k)).push(i); }
+  for (const ids of at.values()) if (ids.length > 1) for (const i of ids) {
+    a.fromBufferAttribute(n, i); const s = new V3();
+    for (const j of ids) if (b.fromBufferAttribute(n, j).dot(a) > 0) s.add(b);
+    s.normalize().toArray(out, i * 3);
+  }
+  n.array.set(out);
+}
+
 /** Soch: shaffof chetlaridagi oqish hoshiyani qoraytiradi. */
 function hairShader(m) {
   m.onBeforeCompile = (sh) => {
-    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= mix(0.35, 1.0, smoothstep(0.05, 0.85, diffuseColor.a));');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      diffuseColor.rgb *= mix(0.35, 1.0, smoothstep(0.05, 0.85, diffuseColor.a));
+      // tolalar orasi qorayadi, tolalarning o'zi yaltiraydi — silliq dubulg'aga o'xshamaydi
+      float strand = dot(sampledDiffuseColor.rgb, vec3(0.33)) / max(0.02, dot(textureLod(map, vMapUv, 5.0).rgb, vec3(0.33)));
+      strand = clamp(strand, 0.3, 1.9); diffuseColor.rgb *= mix(0.55, 1.3, smoothstep(0.4, 1.5, strand));`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness + 0.22 * (1.0 - strand);')
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directSpecular *= smoothstep(0.35, 1.5, strand) * vec3(1.0, 0.86, 0.72); reflectedLight.indirectSpecular *= smoothstep(0.2, 1.4, strand) * 0.7;');
   };
   m.customProgramCacheKey = () => 'soch';
 }
-/** Teri: soya chegarasida ozgina qizg'ish nur — terining ichki yorug'lik tarqatishini taqlid qiladi. */
-function skinShader(m) {
-  m.onBeforeCompile = (sh) => {
-    sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `
-      float rim = pow(1.0 - saturate(dot(normalize(vViewPosition), normal)), 3.0);
-      outgoingLight += diffuseColor.rgb * (vec3(0.5, 0.24, 0.15) * rim * 0.25 + vec3(0.12, 0.1, 0.095));
-      outgoingLight = mix(outgoingLight, outgoingLight * vec3(1.03, 0.99, 0.97), 0.6);
-      #include <opaque_fragment>`);
-  };
-  m.customProgramCacheKey = () => 'teri';
-}
-
 export async function buildHuman(c, { hi = true } = {}) {
   const pkg = await loadPackage(), { man } = pkg;
   const wanted = ['eyes-high-poly', 'teeth-teeth_base', 'tongue-tongue01', `eyebrows-${c.eyebrows}`, `eyelashes-${c.eyelashes}`, ...c.clothes.map((x) => `clothes-${x}`)];
   if (c.hair) wanted.push(`hair-${c.hair}`);
   const metas = wanted.map((id) => man.proxies.find((p) => `${p.kind}-${p.id}` === id));
-  const [skinTex, eyeTex, ...parts] = await Promise.all([
-    texture(pkg, `skins/${c.skin}_${hi ? '2k' : '1k'}.webp`), texture(pkg, `eyes/${c.eyes}.webp`),
+  const [skinTex, ...parts] = await Promise.all([
+    texture(pkg, `skins/${c.skin}_${hi ? '2k' : '1k'}.webp`),
     ...metas.map(async (meta) => ({
       meta, glb: await mesh(pkg, meta.file),
       map: meta.kind !== 'eyes' && meta.texture ? await texture(pkg, meta.texture) : null,
@@ -244,21 +253,29 @@ export async function buildHuman(c, { hi = true } = {}) {
     return new THREE.BufferAttribute(arr, 3);
   });
   full.morphTargetsRelative = true;
-  const skinMat = new THREE.MeshStandardMaterial({ map: skinTex, color: c.skinTint, roughness: 0.52, envMapIntensity: 0.8 });
-  skinShader(skinMat);
   // Bosh va bo'yin alohida guruh: birinchi shaxs ko'rinishida o'z boshimiz ko'rinmaydi, soyasi esa qoladi.
   const headIdx = joints.findIndex((j) => j.name === 'Head'), neckIdx = joints.findIndex((j) => j.name === 'Neck'), box = new THREE.Box3();
-  const J4 = full.attributes.skinIndex, W4 = full.attributes.skinWeight, onHead = (v) => { let w = 0; for (let k = 0; k < 4; k++) if ([headIdx, neckIdx].includes(J4.getComponent(v, k))) w += W4.getComponent(v, k); return w > 0.4; };
+  // Bosh va qo'llar silliqlanadi; telefonda faqat qo'llar (ular ko'z oldida, eng yaqin turadi).
+  const part = (v) => { let k = 0; const a4 = full.attributes; for (let q = 1; q < 4; q++) if (a4.skinWeight.getComponent(v, q) > a4.skinWeight.getComponent(v, k)) k = q; return joints[a4.skinIndex.getComponent(v, k)].name; };
+  const fine = refine(full, kept, (v) => { const p = part(v); return p.includes('Hand') || (hi && p === 'Head'); });
+  const J4 = fine.geo.attributes.skinIndex, W4 = fine.geo.attributes.skinWeight, onHead = (v) => { let w = 0; for (let k = 0; k < 4; k++) if ([headIdx, neckIdx].includes(J4.getComponent(v, k))) w += W4.getComponent(v, k); return w > 0.4; };
   const lower = [], upper = [];
-  for (let i = 0; i < kept.length; i += 3) (onHead(kept[i]) || onHead(kept[i + 1]) || onHead(kept[i + 2]) ? upper : lower).push(kept[i], kept[i + 1], kept[i + 2]);
-  const bodyGeo = compact(full, [...lower, ...upper]), headMat = skinMat.clone(), ownHead = [headMat];
-  skinShader(headMat);
+  for (let i = 0; i < fine.index.length; i += 3) { const t = fine.index.slice(i, i + 3); (t.some(onHead) ? upper : lower).push(...t); }
+  const bodyGeo = compact(fine.geo, [...lower, ...upper]), look = { map: skinTex, color: c.skinTint, hi };
+  const skinMat = skinMaterial({ ...look, part: 'tana' }), headMat = skinMaterial({ ...look, part: 'yuz' }), ownHead = [headMat];
   bodyGeo.addGroup(0, lower.length, 0); bodyGeo.addGroup(lower.length, upper.length, 1);
   const body = addMesh(bodyGeo, [skinMat, headMat], { morphs: true });
 
   // 4) bosh o'lchamlari (jarohat izlari, do'ppi va ko'z qarashi uchun)
   const si = body.geometry.attributes.skinIndex, sw = body.geometry.attributes.skinWeight, bp = body.geometry.attributes.position;
   for (let i = 0; i < bp.count; i++) for (let k = 0; k < 4; k++) if (si.getComponent(i, k) === headIdx && sw.getComponent(i, k) > 0.6) { box.expandByPoint(a.fromBufferAttribute(bp, i)); break; }
+
+  const upper1 = pkg.morph(`expr/${pkg.units.mouthUpperUp}`), lower1 = pkg.morph(`expr/${pkg.units.mouthLowerDown}`);
+  const peak = (m) => { let v = 0, best = -1; for (let i = 0; i < m.idx.length; i++) { const l = Math.hypot(m.d[i * 3], m.d[i * 3 + 1], m.d[i * 3 + 2]); if (l > best && P[m.idx[i] * 3 + 2] > box.max.z - 0.04) { best = l; v = m.idx[i]; } } return new V3().fromArray(P, v * 3); };
+  const mouth = peak(upper1).add(peak(lower1)).multiplyScalar(0.5), eyeRef = man.proxies.find((p) => p.kind === 'eyes');
+  const eyeGlb = parts.find((p) => p.meta === eyeRef).glb.get('_REFS', false), eyeY = eyeGlb.reduce((s, v) => s + P[v * 3 + 1], 0) / eyeGlb.length;
+  mapSkin(bodyGeo, bodyGeo.index.array, { rest, joints, male: c.gender > 0.5, mouth, eyeY, headBox: box });
+  sculptHands(bodyGeo, bodyGeo.index.array, c.gender > 0.5 ? 1 : 0.55);
 
   // 5) ko'z, qosh, kiprik, tish, soch, kiyim
   const eyes = [];
@@ -277,12 +294,12 @@ export async function buildHuman(c, { hi = true } = {}) {
     geo.computeVertexNormals();
     const mat = new THREE.MeshStandardMaterial({
       map, normalMap, vertexColors: !!col, side: meta.doubleSided ? THREE.DoubleSide : THREE.FrontSide,
-      roughness: meta.roughness ?? { hair: 0.5, eyes: 0.08, teeth: 0.3 }[meta.kind] ?? 0.85,
+      roughness: meta.roughness ?? { hair: 0.5, teeth: 0.3 }[meta.kind] ?? 0.85,
     });
     if (!meta.id.startsWith('shoes') && meta.kind !== 'clothes') ownHead.push(mat);
     if (meta.kind === 'eyes') {
       // Ko'z soqqalari alohida jism: bosh suyagiga ulanadi va qarash yo'nalishiga buriladi.
-      mat.map = eyeTex; mat.alphaTest = 0.5; mat.envMapIntensity = 1.4;
+      const ball = eyeMaterial(EYES[c.eyes]); ownHead.push(ball);
       for (const sideSign of [1, -1]) {
         const ids = [];
         for (let i = 0; i < glb.index.length; i += 3) if (Math.sign(pp[glb.index[i] * 3]) === sideSign) ids.push(glb.index[i], glb.index[i + 1], glb.index[i + 2]);
@@ -291,10 +308,10 @@ export async function buildHuman(c, { hi = true } = {}) {
         g.computeBoundingBox();
         const ctr = g.boundingBox.getCenter(new V3()), size = g.boundingBox.getSize(new V3());
         ctr.z = g.boundingBox.max.z - size.x / 2 - 0.001;
-        g.translate(-ctr.x, -ctr.y, -ctr.z);
-        const eye = new THREE.Mesh(g, mat), pivot = new THREE.Group();
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(size.x / 2, 48, 32), ball), pivot = new THREE.Group();
         pivot.position.copy(ctr).sub(rest.Head.p).applyQuaternion(rest.Head.q.clone().invert());
         pivot.quaternion.copy(rest.Head.q).invert();
+        eye.receiveShadow = true;
         pivot.add(eye); eye.userData.center = ctr;
         bone.Head.add(pivot);
         eyes.push(eye);
@@ -302,7 +319,8 @@ export async function buildHuman(c, { hi = true } = {}) {
       continue;
     }
     if (meta.kind === 'hair') {
-      Object.assign(mat, { alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide }); mat.color.set(c.hairColor); hairShader(mat);
+      Object.assign(mat, { alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide }); mat.color.set(c.hairColor); mat.roughness = 0.64; mat.normalScale.setScalar(0.5); hairShader(mat);
+      weldHair(geo);
       // Soch butunlay bosh bilan yursin: bo'yin egilganda uchlari cho'zilib ketmaydi.
       const hi4 = geo.attributes.skinIndex, hw4 = geo.attributes.skinWeight;
       for (let i = 0; i < count; i++) { hi4.setXYZW(i, headIdx, 0, 0, 0); hw4.setXYZW(i, 1, 0, 0, 0); }
@@ -313,7 +331,7 @@ export async function buildHuman(c, { hi = true } = {}) {
       continue;
     }
     if (meta.transparent) Object.assign(mat, { transparent: true, depthWrite: false });
-    if (meta.kind === 'eyebrows') mat.color.set(c.eyebrowColor);
+    if (meta.kind === 'eyebrows') { mat.color.set(c.eyebrowColor); mat.opacity = 0.88; }
     const face = ['eyebrows', 'eyelashes', 'teeth', 'tongue'].includes(meta.kind);
     if (face) {
       geo.morphAttributes.position = pkg.exprDeltas.map((x) => {
@@ -357,6 +375,8 @@ export async function buildHuman(c, { hi = true } = {}) {
     head: { box, top: box.max.y, width: fw * 2, front: box.max.z, back: box.min.z },
     face: { mesh: face, canvas, ctx: canvas.getContext('2d'), texture: overlay, toCanvas },
     setMorph(i, w) { for (const m of morphable) m.morphTargetInfluences[i] = w; },
+    /** Sekin qurilmada teri yengil hisobga o'tadi. */
+    simplify() { for (const m of [skinMat, headMat]) if ('HI' in m.defines) { delete m.defines.HI; m.needsUpdate = true; } },
     /** O'z boshini yashiradi: materiallar faqat soyaga yoziladi. */
     hideHead(on) { for (const [m, d] of depthOf) { m.colorWrite = !on; m.depthWrite = on ? false : d; } },
     dispose() { root.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); [o.material].flat().forEach((m) => m.dispose()); } }); overlay.dispose(); skeleton.dispose(); },

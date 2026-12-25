@@ -12,12 +12,16 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const UP = V(0, 1, 0);
 const rand = (a, b) => a + Math.random() * (b - a);
 
+// AgX — fotoplyonkaga yaqin rang uzatish; kontrast va to'yinganlik biroz oshiriladi (oq-qora tumanli bo'lib qolmasin).
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('color = agxDefaultContrastApprox( color );',
+  'color = agxDefaultContrastApprox( color );\n\tcolor = pow( max( color, vec3( 0.0 ) ), vec3( 1.2 ) );\n\tcolor = max( mix( vec3( dot( color, vec3( 0.2126, 0.7152, 0.0722 ) ) ), color, 1.06 ), vec3( 0.0 ) );');
+
 export class Stage {
   constructor(canvas, hooks) {
     this.hooks = hooks; // { chant, revealed, impact, sfx, label }
     this.mobile = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600;
     const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+    r.toneMapping = THREE.AgXToneMapping; r.toneMappingExposure = 1.5;
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(38, 1, 0.05, 30);
@@ -51,7 +55,7 @@ export class Stage {
   actorFor(char) {
     let p = this.cache.get(char);
     if (!p) {
-      p = Actor.create(CHARACTERS[char], { hi: !this.mobile });
+      p = Actor.create(CHARACTERS[char], { hi: !this.mobile && (this.quality ?? 1) >= 0.7 });
       this.cache.set(char, p);
       p.catch(() => this.cache.delete(char));
     }
@@ -112,7 +116,7 @@ export class Stage {
   /** Sekin qurilmalarda piksel zichligini pasaytiradi. */
   adapt(dt) {
     this.slow = (this.slow ?? 0) * 0.98 + (dt > 0.04 ? 1 : 0) * 0.02;
-    if (this.slow > 0.7 && (this.quality ?? 1) > 0.55) { this.quality = (this.quality ?? 1) * 0.8; this.slow = 0; this.resize(); }
+    if (this.slow > 0.7 && (this.quality ?? 1) > 0.55) { this.quality = (this.quality ?? 1) * 0.8; this.slow = 0; this.resize(); if (this.quality < 0.7) for (const a of this.actors.values()) a.h.simplify(); }
   }
 
   // ------------------------------------------------------------ kamera
@@ -148,7 +152,7 @@ export class Stage {
     const near = this.ko && v.eye ? 0.17 : 0.05;
     if (Math.abs(cam.fov - e.fov) > 0.01 || cam.near !== near) { cam.fov = e.fov; cam.near = near; cam.updateProjectionMatrix(); }
     cam.updateMatrixWorld();
-    this.set.key.position.copy(e.pos).add(V(0, 0.85, 0)).addScaledVector(V(1, 0, 0).applyQuaternion(cam.quaternion), 0.7);
+    this.set.key.position.copy(e.pos).add(V(0, 0.95, 0)).addScaledVector(V(-1, 0, 0).applyQuaternion(cam.quaternion), 1.15);
     this.set.key.target.position.copy(e.at);
   }
   /** Fazaga mos qarash. Kamera ko'zda bo'lmasa (menyu) eski umumiy planlar ishlaydi. */

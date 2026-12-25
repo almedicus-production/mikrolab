@@ -10,7 +10,7 @@ export const CHARACTERS = {
   },
   dilnoza: {
     ...base, label: 'Dilnoza', gender: 0, age: 0.05, muscle: 0.45, weight: 0.42, height: 0.5, asian: 0.4, caucasian: 0.6,
-    skin: 'young_caucasian_female', skinTint: '#f2dcc6', eyes: 'brownlight', eyebrows: 'eyebrow001', eyelashes: 'eyelashes04',
+    skin: 'young_caucasian_female', skinTint: '#f2dcc6', eyes: 'brownlight', eyebrows: 'eyebrow001',
     hair: 'ponytail01', hairColor: '#4a3022', clothes: ['toigo_female_suit_2', 'shoes03'], garment: '#7f9a88',
   },
   karim: {
@@ -20,8 +20,8 @@ export const CHARACTERS = {
   },
   madina: {
     ...base, label: 'Madina', gender: 0, age: 0.12, muscle: 0.48, weight: 0.5, height: 0.48, asian: 0.62, caucasian: 0.38,
-    skin: 'young_asian_female', skinTint: '#ecd0b4', eyes: 'brown', eyebrows: 'eyebrow002', eyelashes: 'eyelashes02',
-    hair: 'toigo_curled_under_bob', hairColor: '#241a16', clothes: ['female_elegantsuit01', 'shoes03'],
+    skin: 'young_asian_female', skinTint: '#ecd0b4', eyes: 'brown', eyebrows: 'eyebrow002', eyelashes: 'eyelashes01',
+    hair: 'culturalibre_hair_01', hairColor: '#4a382f', clothes: ['female_elegantsuit01', 'shoes03'],
   },
   sardor: {
     ...base, label: 'Sardor', gender: 1, age: 0.2, muscle: 0.66, weight: 0.56, height: 0.6, asian: 0.55, caucasian: 0.45,
