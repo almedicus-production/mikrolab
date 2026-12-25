@@ -8,7 +8,7 @@ const PASSPORT = [
   [`Shakli`, `Brauzerda ishlaydigan 3D laboratoriya, o'rnatish talab qilinmaydi`],
   [`Tarkibi`, `12 ta amaliy ish, mashq va imtihon rejimlari, natijalar jurnali`],
   [`Loyiha asoschisi va yaratuvchisi`, `Xazratkulov Muhammadali`], [`Ilmiy rahbar`, `Ozodbek Ilhomovich Ergashev`],
-  [`Muassasa`, ''], [`Kafedra`, ''], [`Yil`, `2026`],
+  [`Muassasa`, `Kimyo International University in Tashkent (KIUT)`], [`Yil`, `2026`],
 ];
 
 // Har bir ishning qisqa nazariyasi (kafedra tasdig'idan o'tkazilishi kerak)
