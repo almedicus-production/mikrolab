@@ -85,3 +85,20 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 32px;
 @media (prefers-reduced-motion: reduce) { .toast, #scope { animation: none; } }
 @media print { body > :not(.print) { display: none !important; } body, html { overflow: visible; height: auto; background: #fff; } .print { position: static; display: block; padding: 0; background: none; } .print .card { max-height: none; background: #fff; border: 0; box-shadow: none; width: auto; } .print button { display: none; } }
 @media (max-width: 480px) { .clock { display: none !important; } }
+
+/* Kirish sahifasining uch qismi */
+#start { width: min(580px, calc(100vw - 40px)); }
+.tabs { display: flex; gap: 6px; margin: 14px 0 16px; flex-wrap: wrap; text-shadow: none; }
+.tabs button { height: 40px; padding: 0 16px; border-radius: 20px; font-size: 14px; font-weight: 600; background: rgba(255,255,255,.55); border: 1px solid rgba(255,255,255,.7); color: var(--mut); }
+.tabs button.on { background: rgba(74,35,145,.88); color: #fff; }
+.tab[hidden] { display: none; }
+#tabRun .lead { font-size: clamp(24px, min(2.8vw, 4.6vh), 40px); margin: 0 0 10px; }
+.isheet { border-radius: 26px; padding: 20px 22px; margin-bottom: 12px; background: rgba(255,255,255,.72); text-shadow: none; max-height: calc(100vh - 230px); overflow: auto; font-size: 14.5px; line-height: 1.5; user-select: text; -webkit-user-select: text; }
+.isheet h2 { margin: 0 0 8px; font-size: 22px; } .isheet h3 { font-size: 16px; margin: 18px 0 6px; } .isheet h4 { margin: 12px 0 2px; font-size: 13px; color: var(--vio); } .isheet p { margin: 0 0 8px; } .isheet ol, .isheet ul { margin: 4px 0 10px; padding-left: 20px; }
+.isheet dl { display: grid; grid-template-columns: 130px 1fr; gap: 6px 12px; margin: 14px 0 0; } .isheet dt { color: var(--mut); } .isheet dd { margin: 0; font-weight: 600; } .isheet dd.empty { font-weight: 400; font-style: italic; color: var(--mut); }
+.isheet details { border-top: 1px solid rgba(13,32,48,.14); } .isheet summary, .grading summary { cursor: pointer; padding: 10px 0; font-weight: 650; }
+.pill.next { background: rgba(74,35,145,.88); color: #fff; border: 0; }
+.grading { border-radius: 20px; padding: 0 18px; margin: 14px 0; font-size: 13.5px; text-shadow: none; } .grading ul { margin: 0 0 12px; padding-left: 18px; }
+@media (max-height: 820px) { #tabRun .sub, #tabRun .how { display: none; } #tabRun .labs { margin-bottom: 10px; } #tabRun .labs button { height: 33px; } #tabRun .mode { padding: 12px 18px; } #tabRun .mode .ic { margin-bottom: 2px; } }
+.guidePrint { display: none; }
+@media print { .guidePrint { display: block; color: #000; font-size: 12pt; line-height: 1.45; } .guidePrint section { break-before: page; } }

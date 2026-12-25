@@ -18,6 +18,7 @@ import { SUP as SUPX } from './props2.js';
 import * as SERO from './sero.js';
 import { V } from './geo.js';
 import gram from './labs/gram.js';
+import { initStart } from './info.js';
 
 // Ishlar ro'yxati: moduli faqat tanlanganda yuklanadi (ishga tushish tez bo'lsin)
 const LABS = [
@@ -86,6 +87,7 @@ async function pickLab(id) {
 $('labs').innerHTML = LABS.map(l => `<button data-lab="${l.id}"${l.id === lab.id ? ' class="on"' : ''}>${l.short}</button>`).join('');
 document.querySelectorAll('#labs button').forEach(b => b.onclick = () => pickLab(b.dataset.lab));
 $('sSub').textContent = lab.task;
+initStart({ LABS, pick: pickLab });
 
 function start(mode) {
   if (loading) { ui.toast(`Ish yuklanmoqda — bir soniya kuting.`); return; }

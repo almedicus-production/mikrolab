@@ -42,6 +42,10 @@
 
 <section id="start">
   <div class="brand big">Mikro<b>Lab</b></div>
+  <nav class="tabs" id="tabs" role="tablist"><button role="tab" data-tab="about">1. Loyiha haqida</button><button role="tab" data-tab="guide">2. Yo'riqnoma</button><button role="tab" data-tab="run">3. Bajarish va baholash</button></nav>
+  <div class="tab" id="tabAbout" data-tab="about"></div>
+  <div class="tab" id="tabGuide" data-tab="guide" hidden></div>
+  <div class="tab" id="tabRun" data-tab="run" hidden>
   <p class="lead" id="sLead">Surtma tayyorlash va Gram usulida bo'yash</p>
   <p class="sub" id="sSub">Haqiqiy stol, haqiqiy vaqt me'yorlari, immersion mikroskop.</p>
   <div class="labs" id="labs"></div>
@@ -51,7 +55,9 @@
     <button class="glass mode" id="btnExam"><span data-i="exam"></span><b>Imtihon</b><small>Ko'rsatmasiz, noma'lum kultura, 100 ball</small></button>
   </div>
   <ul class="how"><li><span data-i="hand"></span>Narsaga teging — u yonib-o'chadi va nima bo'lishi yoziladi. Yana teging — bajariladi. Sichqonchada bir marta bosish kifoya.</li><li><span data-i="eye"></span>Bo'sh joyni sudrang — atrofga qarash. Chimchilash yoki g'ildirak — yaqinlashtirish.</li></ul>
+  <details class="grading glass"><summary>Baholash mezoni</summary><ul><li>Jami 100 ball: 86–100 «A'lo», 71–85 «Yaxshi», 55–70 «Qoniqarli», 55 dan past «Qoniqarsiz».</li><li>Yengil xato uchun ogohlantirish beriladi, xavfli xato uchun ball ayiriladi.</li><li>Imtihonda og'ir xavfsizlik xatosi qilinsa, ish to'xtatiladi va natija 0 ball bo'ladi.</li></ul></details>
   <div class="links"><button id="btnJournal" class="pill glass" data-i="board">Natijalar jurnali</button><a href="../" class="pill glass" data-i="back">Boshqa ishlar (amaldagi versiya)</a></div>
+  </div>
 </section>
 
 <section id="scope" class="hidden">
