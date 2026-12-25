@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a1210">
+<meta name="description" content="Zerikma — stol atrofida don-donzik o‘ynang, yutsangiz tiyinga jihoz olib raqibning boshiga tushiring.">
+<title>Zerikma</title>
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="vendor/fonts/unbounded.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="src/client/style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js"}}</script>
+</head>
+<body data-screen="load">
+<canvas id="scene" aria-hidden="true"></canvas>
+<div id="fx" aria-hidden="true"></div>
+
+<section id="load" aria-live="polite">
+  <p class="logo">Zerikma</p>
+  <div class="bar"><i id="load-bar"></i></div>
+  <p id="load-text">O‘yinchilar stolga o‘tiryapti…</p>
+</section>
+
+<main id="menu" hidden>
+  <h1 class="logo">Zerikma</h1>
+  <p class="lead">Don-donzik o‘ynang. Yutsangiz, tiyinga jihoz olib raqibning boshiga tushirasiz.</p>
+  <label class="field"><span>Ismingiz</span><input id="name" maxlength="14" autocomplete="nickname" placeholder="Mehmon" enterkeyhint="done"></label>
+  <div class="field"><span id="who-label">Kim bo‘lib o‘ynaysiz</span>
+    <div class="who" role="group" aria-labelledby="who-label"><button id="prev" class="icon" aria-label="Oldingi qahramon"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><output id="who"></output><button id="next" class="icon" aria-label="Keyingi qahramon"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+  </div>
+  <button id="quick" class="big">Onlayn raqib topish</button>
+  <div class="pair"><button id="create">Xona ochish</button><button id="join">Kod bilan kirish</button></div>
+  <div class="pair"><button id="bot1">Bot bilan</button><button id="bot3">3 bot bilan</button></div>
+  <button id="rules" class="link">O‘yin qoidasi</button>
+</main>
+
+<section id="lobby" hidden>
+  <h2 id="lobby-title"></h2>
+  <div id="code-box"><output id="code" aria-label="Xona kodi"></output><button id="share">Havolani yuborish</button></div>
+  <ul id="seats"></ul>
+  <p id="lobby-hint"></p>
+  <button id="start" class="big">O‘yinni boshlash</button>
+  <button id="add-bot">Bot qo‘shish</button>
+  <button id="lobby-bot">Kutmasdan bot bilan o‘ynash</button>
+  <button id="lobby-leave" class="link">Menyuga qaytish</button>
+</section>
+
+<section id="hud" hidden>
+  <div id="plates"></div>
+  <p id="caption" role="status" aria-live="polite"></p>
+  <div id="panel">
+    <div class="timer"><i id="timer"></i></div>
+    <p id="prompt"></p>
+    <div id="actions"></div>
+  </div>
+</section>
+
+<nav id="tools">
+  <button id="mute" class="icon" aria-label="Tovush"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16 9c1.5 1.8 1.5 4.200 0 6M18.500 6.500c3 3.200 3 7.800 0 11"/><path class="off" d="M17 10l4 4m0-4l-4 4"/></svg></button>
+  <button id="exit" class="icon" aria-label="O‘yindan chiqish" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</nav>
+<p id="toast" role="alert" hidden></p>
+
+<dialog id="dlg-join"><form method="dialog"><h2>Kod bilan kirish</h2><p>Do‘stingiz bergan 4 belgili kodni yozing.</p><input id="join-code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Xona kodi" placeholder="AB12"><div class="pair"><button value="cancel" formnovalidate>Bekor qilish</button><button value="ok" class="big">Kirish</button></div></form></dialog>
+<dialog id="dlg-exit"><form method="dialog"><h2>O‘yindan chiqasizmi?</h2><p>Chiqsangiz, g‘alaba raqibga yoziladi.</p><div class="pair"><button value="cancel">Qolish</button><button value="ok" class="big">Chiqish</button></div></form></dialog>
+<dialog id="dlg-rules"><form method="dialog"><h2>O‘yin qoidasi</h2>
+  <ol><li>Ikki kishi tosh, qaychi yoki qog‘oz tanlaydi. Tanlovlar bir vaqtda ochiladi.</li><li id="rule-coins"></li><li>G‘olib puliga yarasha jihoz oladi va raqibning boshiga uradi. Pul yig‘ib, keyinroq zo‘rini olsa ham bo‘ladi.</li><li>Kimning sog‘lig‘i 0 ga tushsa, boshi yoriladi va o‘yin tugaydi. Stolda 3–4 kishi bo‘lsa, oxirgi qolgan yutadi.</li></ol>
+  <table><thead><tr><th>Jihoz</th><th>Narxi</th><th>Zarbasi</th></tr></thead><tbody id="rule-items"></tbody></table>
+  <button class="big" value="ok">Tushunarli</button></form></dialog>
+<noscript>O‘yin uchun JavaScript kerak.</noscript>
+<script src="config.js"></script>
+<script type="module" src="src/client/main.js"></script>
+</body>
+</html>
