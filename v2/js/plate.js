@@ -252,7 +252,7 @@ export class PlateView {
   }
   open(P, mode, onPick) {
     this.P = P; this.mode = mode; this.onPick = onPick; this.sel = null;
-    drawPlate(this.off.getContext('2d'), this.off.width, P, { bg: '#1b1f22' });
+    drawPlate(this.off.getContext('2d'), this.off.width, P, { bg: '#16202a' });
     document.getElementById('plate').classList.remove('hidden');
     this.draw();
   }

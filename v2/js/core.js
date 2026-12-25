@@ -14,10 +14,11 @@ import { HAZ } from './hazards.js';
 
 export const S = { lab: null, mode: 'train', time: 0, scale: 1, busy: false, finished: false, demo: false };
 export function resetState() {
-  Object.assign(S, { noteAns: null, plate: newPlate(), picked: null, plateAns: null, abxAns: null, lysoAns: null, lysoAct: 0, pinset: { temp: 20, sterile: false, disk: null }, slideHot: false, time: 0, right: null, left: null, plug: null, plugObj: null, busy: false, lamp: false, loop: { temp: 20, sterile: false, culture: null, dirty: false, contam: false }, slide: null, demo: false, demoSteps: new Set(), f: {}, viol: [], answer: null, finished: false, saved: false, dq: null });
+  Object.assign(S, { noteAns: null, plate: newPlate(), picked: null, plateAns: null, abxAns: null, lysoAns: null, lysoAct: 0, pinset: { temp: 20, sterile: false, disk: null }, slideHot: false, time: 0, right: null, left: null, plug: null, plugObj: null, busy: false, lamp: false, loop: { temp: 20, sterile: false, culture: null, dirty: false, contam: false }, slide: null, demo: false, demoSteps: new Set(), f: {}, viol: [], answer: null, finished: false, saved: false, dq: null,
+    pip: null, dil: [], soft: null, phageTiter: 0, phageAns: null, vid: null, vidCase: null, vidAns: null, asc: null, ascCase: null, ascAns: null });
 }
 resetState();
-export const ui = { toast() {}, openMicro() {}, openPlate() {}, openIncub() {}, openNote() {}, accident() {} };                        // ui.js / main.js to'ldiradi
+export const ui = { toast() {}, openMicro() {}, openPlate() {}, openIncub() {}, openNote() {}, openVidal() {}, openAscoli() {}, accident() {} };                        // ui.js / main.js to'ldiradi
 export const name = id => items[id]?.name || id;
 export function violate(key, msg, safety = false) { if (!S.viol.some(v => v.key === key)) S.viol.push({ key, msg, safety }); if (safety || S.mode === 'train') { ui.toast(msg, safety ? 'danger' : 'warn'); sfx('bad'); } }
 // Xavfli hodisa: tushuntirish, jarima, imtihonda og'ir xato uchun chetlashtirish (jadval — hazards.js)
@@ -265,14 +266,14 @@ export async function spreadSmear() {
   const sl = S.slide, o = items.spreader.obj, top = slideTop(), q = EQ(0, 0, .60);
   if (!sl.smear) { ui.toast(`Avval kulturani tush tomchisiga aralashtiring.`, 'warn'); return; }
   if (sl.spread) { ui.toast(`Surtma allaqachon yoyilgan.`); return; }
-  shotSlide(); await moveTip(o, V(.030, .0006, 0), at(top, .004, .010, 0), q, .55, .015); await moveTip(o, V(.030, .0006, 0), at(top, .004, .0013, 0), q, .22); await wait(.2);
+  shotSlide(); const SPT = V(-.034, .0006, 0); await moveTip(o, SPT, at(top, .004, .010, 0), q, .55, .015); await moveTip(o, SPT, at(top, .004, .0013, 0), q, .22); await wait(.2);
   if (sl.wet <= 0) { violate('drySpread', `Tomchi qurib qolgan — yupqa surtma chiqmadi. Yoyish tomchi nam paytida bajariladi.`); }
   else {
     slide.ink.visible = true; slide.ink.scale.set(.06, 1, 1); slide.drop.visible = false; slide.smear.visible = false; sfx('rub');
-    await tween(1.25, k => { const e = smooth(k); slide.ink.scale.x = .06 + .94 * e; o.position.copy(at(top, .004 - .040 * e, .0013, 0)).sub(V(.030, .0006, 0).applyQuaternion(q)); });
+    await tween(1.25, k => { const e = smooth(k); slide.ink.scale.x = .06 + .94 * e; o.position.copy(at(top, .004 - .040 * e, .0013, 0)).sub(SPT.clone().applyQuaternion(q)); });
     sl.spread = true; S.f.spread = true; sl.wet = Math.min(sl.wet, .55); sfx('glass');
   }
-  await moveTip(o, V(.030, .0006, 0), at(top, -.03, .05, .03), items.spreader.heldQ, .4); endShot(.5);
+  await moveTip(o, SPT, at(top, -.03, .05, .03), items.spreader.heldQ, .4); endShot(.5);
 }
 // ---------------- Sil–Nilsen: filtr qog'oz, par hosil qilish, pinset ----------------
 export async function paperOnSlide() {
@@ -322,7 +323,7 @@ export async function streakPlate() {
   const P = S.plate, o = items.loop.obj, i = P.streaks.length, q = dirQ(.42, .80, .42); shotPlate(); await setLid(true);
   await moveTip(o, V(), at(sectorPt(i, 0), 0, .012, 0), q, .5, .015);
   if (S.loop.temp > 100) { emit('steam', sectorPt(i, 0), 5); spatter(sectorPt(i, 0), 0xc99a45, 6, .8); hazard('hotAgar'); }
-  sfx('scratch'); await tween(1.5, k => { const p = sectorPt(i, k); o.position.copy(p).sub(items.loop.tip ? V() : V()); o.position.copy(p); o.quaternion.copy(q); o.position.sub(V(0, .168, 0).applyQuaternion(q)); });
+  sfx('scratch'); await tween(1.5, k => { o.quaternion.copy(q); o.position.copy(sectorPt(i, k)); });
   if (!i) { P.sp = (S.loop.culture || []).slice(); P.loopContam = S.loop.contam; if (!S.loop.culture) ui.toast(`Qovuzloqda kultura yo'q edi.`, 'warn'); }
   const prev = P.streaks[i - 1], flamed = i > 0 && !!P.flamedSince;
   P.streaks.push({ dens: i === 0 ? (S.loop.culture ? 1 : 0) : flamed ? prev.dens * .12 + .004 : prev.dens * .55, flamed }); P.flamedSince = false; redrawPlate();
@@ -333,26 +334,27 @@ export async function lawnPlate() {
   const P = S.plate, o = items.loop.obj, q = dirQ(.42, .80, .42); if (!S.loop.culture) { ui.toast(`Qovuzloqda kultura yo'q.`, 'warn'); return; }
   shotPlate(); await setLid(true); await moveTip(o, V(), at(platePt(.034, 0), 0, .012, 0), q, .5, .015); sfx('scratch');
   if (S.loop.temp > 100) { emit('steam', platePt(0, 0), 5); hazard('hotAgar'); }
-  await tween(2.4, k => { const a = k * 6.283 * 4.5, r = .038 * (1 - k * .92), p = platePt(Math.cos(a) * r, Math.sin(a) * r); o.quaternion.copy(q); o.position.copy(p).sub(V(0, .168, 0).applyQuaternion(q)); });
+  await tween(2.4, k => { const a = k * 6.283 * 4.5, r = .038 * (1 - k * .92); o.quaternion.copy(q); o.position.copy(platePt(Math.cos(a) * r, Math.sin(a) * r)); });
   P.lawn = S.loop.culture[0]; P.sp = S.loop.culture.slice(); P.lawnT = S.time; P.loopContam = S.loop.contam; redrawPlate();
   S.loop.culture = null; S.loop.dirty = true; S.loop.sterile = false; S.f.inoculated = true;
   await moveTip(o, V(), at(platePt(0, 0), .03, .05, .03), items.loop.heldQ, .35); endShot(.4);
 }
 export async function plateToInc() {
   const P = S.plate, g = plate.g, slot = INC_SLOT(); frameShot([slot.x + .32, .30, slot.z + .42], [slot.x + .02, .07, slot.z], { aper: 16, range: .2 });
-  await moveTo(incub.door, V(0, 0, 0), EQ(0, -1.15, 0), .5); sfx('door');
+  await moveTo(incub.door, incub.door.position.clone(), EQ(0, -1.15, 0), .5); sfx('door');
   await moveTo(g, at(slot, .02, .05, .10), EQ(Math.PI, .42, 0), .6, .03); await moveTo(g, at(slot, 0, .014, 0), null, .45); P.where = 'thermo'; P.inverted = true; sfx('dish'); S.right = null; letGo('right');
-  await moveTo(incub.door, V(0, 0, 0), EQ(0, 0, 0), .45); sfx('door'); sloop('incub', true); endShot(.5);
+  await moveTo(incub.door, incub.door.position.clone(), EQ(0, 0, 0), .45); sfx('door'); sloop('incub', true); endShot(.5);
 }
 export async function plateFromInc() {
   const g = plate.g, slot = INC_SLOT(); frameShot([slot.x + .32, .30, slot.z + .42], [slot.x + .02, .07, slot.z], { aper: 16, range: .2 });
-  await moveTo(incub.door, V(0, 0, 0), EQ(0, -1.15, 0), .5); sfx('door'); hold('right', { obj: g, ...gripOf('plate') }); await wait(.3);
+  await moveTo(incub.door, incub.door.position.clone(), EQ(0, -1.15, 0), .5); sfx('door'); hold('right', { obj: g, ...gripOf('plate') }); await wait(.3);
   await moveTo(g, at(slot, .03, .05, .12), null, .5); await moveTo(g, at(PLATE_HOME, 0, .035, 0), EQ(0, 0, 0), .6, .02); await moveTo(g, PLATE_HOME, null, .25); sfx('dish'); letGo('right');
-  S.plate.where = 'bench'; await moveTo(incub.door, V(0, 0, 0), EQ(0, 0, 0), .45); sfx('door'); sloop('incub', false); endShot(.5);
+  S.plate.where = 'bench'; await moveTo(incub.door, incub.door.position.clone(), EQ(0, 0, 0), .45); sfx('door'); sloop('incub', false); endShot(.5);
 }
 export async function incubate(h) {
   S.busy = true; const t0 = S.time; sfx('beep'); sloop('incub', true);
-  await tween(1.8, k => { S.time = t0 + h * 3600 * k; }); S.plate.incubH += h; grow(S.plate); redrawPlate(); sfx('ding');
+  await tween(1.8, k => { S.time = t0 + h * 3600 * k; });
+  if (cfg.lab?.onIncubate) cfg.lab.onIncubate(h); else { S.plate.incubH += h; grow(S.plate); redrawPlate(); } sfx('ding');
   ui.toast(`${h} soat 37 °C da inkubatsiya qilindi.`, 'ok'); S.busy = false;
 }
 export async function takeDisk(kind, id) {
@@ -401,7 +403,7 @@ export async function loopBiochem() {
   await moveTip(o, V(), at(top, 0, .014, 0), q, .5, .012); await moveTip(o, V(), at(top, 0, .0016, 0), q, .22);
   if (onDrop) {
     const hot = S.loop.temp > 100; if (hot) { emit('steam', top, 5); spatter(top, 0xe8f4ff, 8, 1.2); hazard('hotH2O2'); }
-    await tween(.9, k => { const a = k * 22; o.quaternion.copy(q); o.position.set(top.x + Math.cos(a) * .0028, top.y + .0016, top.z + Math.sin(a) * .0028).sub(V(0, .168, 0).applyQuaternion(q)); });
+    await tween(.9, k => { const a = k * 22; o.quaternion.copy(q); o.position.set(top.x + Math.cos(a) * .0028, top.y + .0016, top.z + Math.sin(a) * .0028); });
     sl.catSp = sp; S.f.catalase = true; if (COLONY[sp]?.cat || hot) { fizz(at(top, 0, .0008, 0), 8, .006); ui.toast(`Kislorod pufakchalari ajralmoqda — katalaza musbat.`, 'ok'); } else ui.toast(`Pufakcha yo'q — katalaza manfiy.`);
   } else {
     await tween(.7, k => { o.position.y += Math.sin(k * 26) * .0002; }); sfx('rub');

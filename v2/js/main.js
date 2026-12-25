@@ -5,8 +5,8 @@ import { buildRoom, OCC } from './room.js';
 import * as P from './props.js';
 import { loadHands, initHands, updateHands, letGo } from './hands.js';
 import { S, resetState, ui, resolve, stepLab, violate, cfg, hazard, incubate, redrawPlate } from './core.js';
-import { PlateView, ABX, LYSO_STD, newLysoAct, sir, isoCount, lysoMg, COLONY } from './plate.js';
-import { $, refresh, resetUI, stepTimer, showResult, cur, hint } from './ui.js';
+import { PlateView, ABX, LYSO_STD, newLysoAct, sir, isoCount, lysoMg, COLONY, phageTiter, fmtTiter, PLATE_VOL } from './plate.js';
+import { $, refresh, resetUI, stepTimer, showResult, cur, hint, fmtT } from './ui.js';
 import { doAction, stepInteract, measure, setDemoTarget } from './interact.js';
 import { stepTweens } from './anim.js';
 import { stepFx, setLamp } from './fx.js';
@@ -14,6 +14,8 @@ import { stepCam, intro, resetView, frameShot, endShot, snap } from './cam.js';
 import { MicroscopeView } from './microscope.js';
 import { sfx, mute, muted, loop as sloop } from './audio.js';
 import { icon } from './icons.js';
+import { SUP as SUPX } from './props2.js';
+import * as SERO from './sero.js';
 import { V } from './geo.js';
 import gram from './labs/gram.js';
 
@@ -27,6 +29,9 @@ const LABS = [
   { id: 'abx', short: `8 · Antibiotiklar`, mod: () => import('./labs/abx.js') },
   { id: 'biochem', short: `7 · Katalaza/oksidaza`, mod: () => import('./labs/biochem.js') },
   { id: 'lyso', short: `11 · Lizotsim`, mod: () => import('./labs/lyso.js') },
+  { id: 'phage', short: `9 · Fag titri`, mod: () => import('./labs/phage.js') },
+  { id: 'vidal', short: `12 · Vidal`, mod: () => import('./labs/vidal.js') },
+  { id: 'ascoli', short: `13 · Askoli`, mod: () => import('./labs/ascoli.js') },
   { id: 'cand', short: `19 · Kandida`, mod: () => import('./labs/cand.js') },
 ];
 let lab = gram; cfg.lab = gram; const bar = $('load').querySelector('u'), prog = k => { bar.style.width = k * 100 + '%'; return new Promise(r => setTimeout(r)); };
@@ -96,7 +101,20 @@ $('btnFinish').onclick = () => { if (S.busy || S.demo) return; if (!S.finished) 
 const pview = new PlateView(); let pmode = null;
 ui.openPlate = async mode => {
   pmode = mode; const side = $('pSide'), train = S.mode === 'train', P = S.plate, info = () => $('pInfo');
-  $('pTitle').textContent = mode === 'pick' ? `Toza kultura olish` : mode === 'abx' || mode === 'lyso' ? `Zonalarni o'lchash` : `Koloniyalarni o'rganish`;
+  $('pTitle').textContent = mode === 'pick' ? `Toza kultura olish` : mode === 'phage' ? `Fag titrini aniqlash` : mode === 'abx' || mode === 'lyso' ? `Zonalarni o'lchash` : `Koloniyalarni o'rganish`;
+  if (mode === 'phage') {
+    const o = P.overlay || {}, conf = o.confluent;
+    const upd = () => { const n = (P.plaques || []).filter(q => q.marked).length, t = phageTiter(n, o.d || 0); const c = $('pCount'), tt = $('pTiter'); if (c) c.textContent = n; if (tt) tt.textContent = n ? fmtTiter(t) : '—'; return n; };
+    side.innerHTML = `${conf ? `<p class="muted">Uzluksiz lizis: dog'lar qo'shilib ketgan, sanab bo'lmaydi. Kuchliroq suyultirishdan ekish kerak edi.</p>`
+      : `<p class="muted">Har bir yumaloq shaffof dog'ga teging — u belgilanadi va sanaladi. Bosib tursangiz — lupa.</p>`}
+      <p>Ekilgan suyultirish: <b>10⁻${SUPX[(o.d || 1) - 1] || o.d}</b> · hajm: <b>${PLATE_VOL} ml</b></p>
+      <p>Belgilangan dog'lar: <b id="pCount">0</b></p>
+      <p class="muted">Titr = dog'lar soni ÷ ${PLATE_VOL} ml × 10<sup>${o.d || 0}</sup></p>
+      <p>Hisoblangan titr: <b id="pTiter">—</b></p>
+      <button class="glass pill pri" id="pSave">Natijani saqlash</button>`;
+    $('pSave').onclick = () => { const n = upd(); if (!conf && !n) { ui.toast(`Avval dog'larni teginib sanang.`, 'warn'); return; } S.phageAns = { count: n, titer: phageTiter(n, o.d || 0) }; S.f.phageAnswered = true; ui.toast(`Natija saqlandi.`, 'ok'); sfx('ok'); };
+    pview.open(P, 'phage', () => upd()); S.plateOpen = true; return;
+  }
   if (mode === 'lyso') { const A = S.lysoAns ? { ...S.lysoAns } : {};
     side.innerHTML = `<p class="muted">Lineykani sudrab, o'sishdan to'xtagan shaffof zonaning diametrini o'lchang. Bosib tursangiz — lupa.</p>
       <div class="rrot"><button data-rot="-1">Burish ↺</button><button data-rot="1">Burish ↻</button></div>
@@ -148,6 +166,48 @@ ui.openNote = async () => {
 };
 $('noteClose').onclick = () => $('note').classList.add('hidden');
 
+// ---------------- 12-ish: agglyutinoskop ----------------
+let vidLay = null;
+ui.openVidal = async () => {
+  const ans = S.vidAns || { rows: [null, null, null], verdict: null }; S.vidAns = ans;
+  const cv = $('vcv'), g2 = cv.getContext('2d');
+  const upd = () => {
+    vidLay = SERO.drawVidal(g2, S, cv.width, cv.height);
+    SERO.VID_ROWS.forEach((r, ri) => { const el = $('vt' + ri); if (el) el.textContent = ans.rows[ri] != null ? SERO.fmtDil(ans.rows[ri]) : '—'; });
+    document.querySelectorAll('#vSide .vans').forEach(b => b.classList.toggle('on', b.dataset.k === ans.verdict));
+  };
+  $('vSide').innerHTML = `<p class="muted">Har qatorda aglyutinatsiya (4+ yoki 3+) bergan <b>eng yuqori suyultirish</b> probirkasiga teging — o'sha qatorning titri.</p>
+    ${SERO.VID_ROWS.map((r, ri) => `<p>${r.label}: <b id="vt${ri}">—</b></p>`).join('')}
+    <p class="muted">4+ va 3+ — musbat, 2+ va undan past — manfiy. Nazorat probirkasida aglyutinatsiya bo'lmasligi kerak.</p>
+    <p>Xulosa:</p><div class="sir" id="vAns">${SERO.VID_ANSWERS.map(a => `<button class="vans" data-k="${a.key}">${a.label}</button>`).join('')}</div>
+    <p class="muted">Diagnostik titr — 1:${SERO.DIAG_TITER} va undan yuqori.</p>
+    <button class="glass pill pri" id="vSave">Natijani saqlash</button>`;
+  document.querySelectorAll('#vSide .vans').forEach(b => b.onclick = () => { ans.verdict = b.dataset.k; sfx('click'); upd(); });
+  $('vSave').onclick = () => { if (!ans.verdict) { ui.toast(`Avval xulosani tanlang.`, 'warn'); return; } S.f.vidAnswered = true; ui.toast(`Natija saqlandi.`, 'ok'); sfx('ok'); };
+  cv.onpointerup = e => { const b = cv.getBoundingClientRect(); const h = SERO.vidHit((e.clientX - b.left) * cv.width / b.width, (e.clientY - b.top) * cv.height / b.height, vidLay); if (!h || h.i === SERO.VID_N - 1) return; ans.rows[h.ri] = ans.rows[h.ri] === h.i ? null : h.i; sfx('tap'); upd(); };
+  $('vid').classList.remove('hidden'); S.plateOpen = true; upd();
+};
+$('vClose').onclick = () => { $('vid').classList.add('hidden'); S.plateOpen = false; };
+
+// ---------------- 13-ish: halqani o'qish ----------------
+let ascT2 = null;
+ui.openAscoli = async () => {
+  const ans = S.ascAns || { verdict: null, readT: null }; S.ascAns = ans;
+  const cv = $('acv'), g2 = cv.getContext('2d');
+  const age = () => Math.max(0, S.time - (S.asc.tubes[0]?.layerT || S.time));
+  const upd = () => { SERO.drawAscoli(g2, S, cv.width, cv.height); const el = $('ascAge'); if (el) el.textContent = fmtT(age()); document.querySelectorAll('#aSide .aans').forEach(b => b.classList.toggle('on', b.dataset.k === ans.verdict)); };
+  $('aSide').innerHTML = `<p class="muted">Zardob va termoekstrakt chegarasida oq halqa bor-yo'qligiga qarang. Nazorat probirkasida halqa bo'lmasligi kerak.</p>
+    <p>Qatlangandan beri: <b id="ascAge">—</b></p>
+    <p class="muted">Halqa 2 daqiqadan keyin ko'rinadi, 15 daqiqadan keyin nospetsifik loyqalanish boshlanadi.</p>
+    <p>Xulosa:</p><div class="sir" id="aAns">${SERO.ASC_ANSWERS.map(a => `<button class="aans" data-k="${a.key}">${a.label}</button>`).join('')}</div>
+    <button class="glass pill pri" id="aSave">Natijani saqlash</button>`;
+  document.querySelectorAll('#aSide .aans').forEach(b => b.onclick = () => { ans.verdict = b.dataset.k; sfx('click'); upd(); });
+  $('aSave').onclick = () => { if (!ans.verdict) { ui.toast(`Avval xulosani tanlang.`, 'warn'); return; } ans.readT = age(); S.f.ascAnswered = true; ui.toast(`Natija saqlandi.`, 'ok'); sfx('ok'); };
+  $('asc').classList.remove('hidden'); S.plateOpen = true; upd();
+  clearInterval(ascT2); ascT2 = setInterval(() => { if ($('asc').classList.contains('hidden')) { clearInterval(ascT2); return; } upd(); }, 500);
+};
+$('aClose').onclick = () => { $('asc').classList.add('hidden'); S.plateOpen = false; clearInterval(ascT2); };
+
 // ---------------- Avariya haqida xabar va imtihondan chetlashtirish ----------------
 let accT = 0;
 ui.accident = (h, key) => {
@@ -188,4 +248,4 @@ function frame() {
 // yashirin oynada rAF to'xtaydi — harakatlar osilib qolmasligi uchun taymer ham bor
 function next() { if (pending) return; pending = true; let done = false; const run = () => { if (done) return; done = true; pending = false; frame(); }; requestAnimationFrame(run); setTimeout(run, 150); }
 snap(); next(); setTimeout(() => { $('load').classList.add('out'); setTimeout(() => $('load').remove(), 900); }, 120);
-window.__lab = { S, E, P, resolve, doAction, step, ABX, sir, isoCount, lysoMg, COLONY, get lab() { return lab; }, micro, start, showMe, setSpeed, frameShot, endShot, snap, THREE };
+window.__lab = { S, E, P, SERO, resolve, doAction, step, ABX, sir, isoCount, lysoMg, COLONY, get lab() { return lab; }, micro, start, showMe, setSpeed, frameShot, endShot, snap, THREE };

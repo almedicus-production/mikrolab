@@ -8,6 +8,7 @@ import { scene } from './engine.js';
 import { SUN_VIS, mirrorHide } from './room.js';
 import { REAGENTS } from './sim.js';
 import { dirQ } from './anim.js';
+import * as P2 from './props2.js';
 
 export const items = {};            // id -> { name, obj, home, homeQ, heldQ, ... }
 export const world = new THREE.Group(); scene.add(world);
@@ -393,10 +394,16 @@ function dispose(id) { const it = items[id]; if (!it) return; for (const o of [i
 // Tanlangan ishga mos stol: kerakli flakonlar va jihozlar qo'yiladi, keraksizlari olib qo'yiladi
 export function setBench(o) {
   for (const id in extras) dispose(id);
+  P2.clearSero();
   bottles(o.bottles || ['nacl', 'cv', 'lug', 'alc', 'fuk']);
   if (o.pinset) { buildPinset(V(o.pinset[0], 0, o.pinset[1])); extras.pinset = 1; }
   if (o.spreader) { buildSpreader(); extras.spreader = 1; }
-  if (o.plate) { buildPlate(); buildIncub(); extras.plate = 1; extras.incub = 1; }
+  if (o.plate) { buildPlate(); extras.plate = 1; }
+  if (o.plate || o.incub) { buildIncub(); extras.incub = 1; }
+  if (o.pipette) { P2.buildPipette(); P2.buildDez(); extras.pipbox = 1; extras.pipette = 1; extras.dezjar = 1; }
+  if (o.dil) { P2.buildDil(); for (const id of ['dil0', 'dil1', 'dil2', 'dil3', 'dil4', 'dil5', 'phage', 'ecoli', 'soft']) extras[id] = 1; }
+  if (o.vidal) { P2.buildVidal(); for (const id of ['vrow0', 'vrow1', 'vrow2', 'serum', 'dg_ty', 'dg_pa', 'dg_pb']) extras[id] = 1; }
+  if (o.ascoli) { P2.buildAscoli(); for (const id of ['ptube0', 'ptube1', 'pser', 'pext']) extras[id] = 1; }
   if (o.slant) { buildSlant(V(-.33, 0, .12)); extras.slant = 1; }
   if (o.discs === 'hexa') { buildBox('abxbox', 'Hexa disklar qutichasi', V(.30, 0, .13), 'HEXA|disk', 0xc9b6e6, 0xc9b6e6); extras.abxbox = 1; }
   if (o.biochem) { buildBiochem(); extras.oxvial = 1; extras.notebook = 1; }
