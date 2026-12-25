@@ -80,6 +80,7 @@ async function pickLab(id) {
   document.querySelectorAll('#labs button').forEach(b => b.classList.toggle('on', b.dataset.lab === id));
   try { const m = await e.mod(); lab = m.default || m; } catch (err) { console.error(err); ui.toast(`Ishni yuklab bo'lmadi.`, 'warn'); loading = null; return; }
   cfg.lab = lab; P.setBench({ ...lab.bench }); P.buildTubes(lab.tubes(false)); if (lab.bench?.plate) redrawPlate(); occList(); measure();
+  await E.warmUp(); shadowT = .5; // yangi jihozlar shaderlari ish boshlanishidan oldin tayyorlanadi (aks holda qotadi)
   $('sLead').textContent = lab.title; $('sSub').textContent = lab.task; loading = null; sfx('click');
 }
 $('labs').innerHTML = LABS.map(l => `<button data-lab="${l.id}"${l.id === lab.id ? ' class="on"' : ''}>${l.short}</button>`).join('');
