@@ -1,4 +1,5 @@
 // MikroLab 2 — ishga tushirish va asosiy sikl
+import { lang, setLang } from './i18n.js';
 import * as THREE from 'three';
 import * as E from './engine.js';
 import { buildRoom, OCC } from './room.js';
@@ -88,6 +89,7 @@ $('labs').innerHTML = LABS.map(l => `<button data-lab="${l.id}"${l.id === lab.id
 document.querySelectorAll('#labs button').forEach(b => b.onclick = () => pickLab(b.dataset.lab));
 $('sSub').textContent = lab.task;
 initStart({ LABS, pick: pickLab });
+document.querySelectorAll('#langs button').forEach(b => { b.classList.toggle('on', b.dataset.l === lang); b.onclick = () => b.dataset.l !== lang && setLang(b.dataset.l); });
 
 function start(mode) {
   if (loading) { ui.toast(`Ish yuklanmoqda — bir soniya kuting.`); return; }
