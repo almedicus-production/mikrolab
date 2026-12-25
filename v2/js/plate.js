@@ -180,8 +180,10 @@ export function drawPlate(g, S, P, opt = {}) {
       for (let i = 0; i < 1600; i++) { g.fillStyle = `rgba(${r2() < 0.5 ? '255,255,255' : '130,118,86'},${0.05 + r2() * 0.07})`; g.fillRect(X((r2() * 2 - 1) * 44), X((r2() * 2 - 1) * 44), rr(0.6), rr(0.6)); }
       (P.plaques || []).forEach(q => {
         const pg = g.createRadialGradient(X(q.x), X(q.y), 0, X(q.x), X(q.y), rr(q.r));
-        pg.addColorStop(0, 'rgba(222,196,130,1)'); pg.addColorStop(0.78, 'rgba(222,196,130,0.96)'); pg.addColorStop(1, 'rgba(222,196,130,0)');
+        pg.addColorStop(0, 'rgba(203,170,98,1)'); pg.addColorStop(0.8, 'rgba(206,174,104,0.97)'); pg.addColorStop(1, 'rgba(210,180,112,0)');
         g.fillStyle = pg; g.beginPath(); g.arc(X(q.x), X(q.y), rr(q.r), 0, 7); g.fill();
+        g.strokeStyle = 'rgba(146,120,58,0.30)'; g.lineWidth = Math.max(1, rr(0.22)); // tiniq dog'ning cheti
+        g.beginPath(); g.arc(X(q.x), X(q.y), rr(q.r * 0.88), 0, 7); g.stroke();
       });
     }
     g.restore();

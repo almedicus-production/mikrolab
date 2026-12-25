@@ -41,7 +41,7 @@ export const wood = () => wood.m || (wood.m = std(0xffffff, { roughness: .55, ma
 export const POS = {
   lamp: V(-.205, 0, .02), rack: V(-.40, 0, -.15), bottles: ['nacl', 'cv', 'lug', 'alc', 'fuk'].map((k, i) => [k, V(-.185 + i * .076, 0, -.17)]),
   wash: V(.225, 0, -.13), micro: V(.435, 0, -.09), tray: V(.055, 0, .015), oil: V(.262, 0, .085), slidebox: V(-.385, 0, .115), slide: V(-.005, .0011, .185),
-  loop: V(-.265, 0, .185), paper: V(.185, 0, .195), match: V(-.112, 0, .104), petri: V(-.50, 0, .01), timer: V(.33, 0, .155), jar: V(-.09, 0, -.29),
+  loop: V(-.265, 0, .185), paper: V(.185, 0, .195), match: V(-.112, 0, .104), petri: V(-.50, 0, .01), timer: V(.335, 0, .075), jar: V(-.09, 0, -.29),
 };
 export const MICRO_ROT = -.30;
 export const lampTip = V(0, .083, 0).add(POS.lamp);                     // pilik uchi
@@ -324,7 +324,7 @@ function buildPinset(p) {
   g.position.copy(p).add(V(.009, .0045, .004)); g.quaternion.copy(dirQ(-.10, 1, -.05)); pinset.it = reg('pinset', 'Pinset', g, { base: j, heldQ: EQ(.62, 0, -.72), lift: .12, grip: { at: V(0, .092, 0), axis: V(0, 1, 0), pose: 'pen', homeDir: V(.5, .7, .5) }, snd: 'tweez' }); pinset.jar = j;
 }
 export const spreader = {};
-function buildSpreader() { const g = slideMesh([' ', ' ']); g.userData.fr.visible = false; g.position.set(.392, .0011, .185); g.rotation.y = -.22; spreader.g = g; const hit = new THREE.Mesh(new THREE.BoxGeometry(.08, .012, .036)); hit.position.y = .005; hit.visible = false; hit.userData.hit = true; g.add(hit); reg('spreader', 'Silliq oyna', g, { heldQ: EQ(0, 0, .5), grip: { at: V(.030, .0006, 0), pose: 'slide' }, snd: 'glass' }); }
+function buildSpreader() { const g = slideMesh([' ', ' ']); g.userData.fr.visible = false; g.position.set(.330, .0011, .238); g.rotation.y = -.22; spreader.g = g; const hit = new THREE.Mesh(new THREE.BoxGeometry(.08, .012, .036)); hit.position.y = .005; hit.visible = false; hit.userData.hit = true; g.add(hit); reg('spreader', 'Silliq oyna', g, { heldQ: EQ(0, 0, .5), grip: { at: V(.030, .0006, 0), pose: 'slide' }, snd: 'glass' }); }
 // Tanlangan ishga mos stol: flakonlar, qo'shimcha jihozlar, keraksizlarini olib qo'yish
 // ---------------- 5–11-ishlar: Petri kosachasi, termostat, disklar ----------------
 export const plate = {}, incub = {};
@@ -408,7 +408,7 @@ export function setBench(o) {
   if (o.slant) { buildSlant(V(-.33, 0, .12)); extras.slant = 1; }
   if (o.discs === 'hexa') { buildBox('abxbox', 'Hexa disklar qutichasi', V(.252, 0, .105), 'HEXA|disk', 0xc9b6e6, 0xc9b6e6); extras.abxbox = 1; }
   if (o.biochem) { buildBiochem(); extras.oxvial = 1; extras.notebook = 1; }
-  if (o.discs === 'paper') { buildBox('discbox', 'Steril qog\'oz disklar', V(.252, 0, .105), 'STERIL|DISKLAR', 0xdfe3e6, 0xfbfbf6); extras.discbox = 1; buildSaliva(V(.205, 0, .225)); extras.saliva = 1; }
+  if (o.discs === 'paper') { buildBox('discbox', 'Steril qog\'oz disklar', V(.252, 0, .105), 'STERIL|DISKLAR', 0xdfe3e6, 0xfbfbf6); extras.discbox = 1; buildSaliva(V(.150, 0, .232)); extras.saliva = 1; }
   if (o.slideText) { const t = slideMesh(o.slideText).userData.fr.material.map; slide.g.userData.fr.material.map = t; slide.g.userData.fr.material.needsUpdate = true; }
   const hide = new Set(o.hide || []);
   for (const id of ['slidebox', 'wash', 'paper', 'tray', 'micro', 'loop', 'b_oil', 'match', 'lamp']) { const it = items[id]; if (!it) continue; const v = !hide.has(id); it.obj.visible = v; if (it.base) it.base.visible = v; }

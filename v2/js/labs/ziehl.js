@@ -6,7 +6,7 @@ import { ST, dye, wash, washBlot, hold, g, makeStain } from './stain.js';
 export default makeStain({
   id: 'ziehl', no: '10-ish', title: `Sil-Nilsen usulida kislotaga chidamli bakteriyalar`, short: `10 · Sil-Nilsen`,
   task: `Balg'amdan surtma tayyorlab, karbolli fuksin bilan isitib bo'yang va kislota bilan farqlang: sil tayoqchasi qizil, qolgan flora ko'k bo'ladi.`,
-  bench: { bottles: ['cfuk', 'h2so4', 'mbl'], pinset: [.395, .185], slideText: ['Sil-Nilsen', '10-ish'] },
+  bench: { bottles: ['cfuk', 'h2so4', 'mbl'], pinset: [.330, .238], slideText: ['Sil-Nilsen', '10-ish'] },
   TUBES: [
     { label: `Balg'am (sil)`, sp: ['mt', 'nf'], growth: 0xd8d2c0 },
     { label: `Nazorat (flora)`, sp: ['nf'], growth: 0xe4ded0 },
