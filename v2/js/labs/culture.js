@@ -7,7 +7,7 @@ const P = () => S.plate;
 export default makeStain({
   id: 'culture', no: '5–6-ish', title: `Shtrix usulida ekish, koloniyalar va toza kultura`, short: `5–6 · Ekish`,
   task: `Aralash kulturani Petri kosachasiga 3 sektor shtrix bilan eking, inkubatsiyadan keyin koloniyalarni o'rganing va alohida koloniyadan toza kultura ajrating.`,
-  bench: { bottles: [], plate: true, slant: true, hide: ['slidebox', 'wash', 'paper', 'tray', 'micro', 'b_oil'] },
+  bench: { slideText: ['Ekish', '5-ish'], bottles: [], plate: true, slant: true, hide: ['slidebox', 'wash', 'paper', 'tray', 'micro', 'b_oil'] },
   TUBES: [
     { label: 'S. aureus', sp: ['sa'], growth: 0xe8b23c },
     { label: 'E. coli', sp: ['ec'], growth: 0xdcd5bd },

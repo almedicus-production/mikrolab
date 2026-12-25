@@ -3,21 +3,21 @@
 import * as THREE from 'three';
 import { V, EQ, clamp, smooth } from './geo.js';
 import { tween, wait, moveTo, moveTip, dirQ } from './anim.js';
-import { items, world, POS, pinset, plate, incub, INC_SLOT, PLATE_HOME, drawPlateTex, lamp, lampTip, FLAME, tubes, TUBE, slide, SL, tray, BRIDGE, stainTray, stagePos, stageQ, micro, match, paper, wireMat, setGlow } from './props.js';
+import { items, world, POS, pinset, oxd, plate, incub, INC_SLOT, PLATE_HOME, drawPlateTex, lamp, lampTip, FLAME, tubes, TUBE, slide, SL, tray, BRIDGE, stainTray, stagePos, stageQ, micro, match, paper, wireMat, setGlow } from './props.js';
 import { hold, letGo, setPose, hands, plugPose, PLUG } from './hands.js';
-import { flameTint, emit, drop, splash, setStream, setLamp, fxState, matchFlame, burnAt, shatter, spill, spatter } from './fx.js';
+import { flameTint, emit, drop, splash, setStream, setLamp, fxState, matchFlame, burnAt, shatter, spill, spatter, fizz } from './fx.js';
 import { sfx, loop as sloop } from './audio.js';
 import { frameShot, endShot } from './cam.js';
 import { REAGENTS, speciesColors } from './sim.js';
-import { drawPlate, grow, newPlate } from './plate.js';
+import { drawPlate, grow, newPlate, COLONY } from './plate.js';
 import { HAZ } from './hazards.js';
 
 export const S = { lab: null, mode: 'train', time: 0, scale: 1, busy: false, finished: false, demo: false };
 export function resetState() {
-  Object.assign(S, { plate: newPlate(), picked: null, plateAns: null, abxAns: null, lysoAns: null, lysoAct: 0, pinset: { temp: 20, sterile: false, disk: null }, slideHot: false, time: 0, right: null, left: null, plug: null, plugObj: null, busy: false, lamp: false, loop: { temp: 20, sterile: false, culture: null, dirty: false, contam: false }, slide: null, demo: false, demoSteps: new Set(), f: {}, viol: [], answer: null, finished: false, saved: false, dq: null });
+  Object.assign(S, { noteAns: null, plate: newPlate(), picked: null, plateAns: null, abxAns: null, lysoAns: null, lysoAct: 0, pinset: { temp: 20, sterile: false, disk: null }, slideHot: false, time: 0, right: null, left: null, plug: null, plugObj: null, busy: false, lamp: false, loop: { temp: 20, sterile: false, culture: null, dirty: false, contam: false }, slide: null, demo: false, demoSteps: new Set(), f: {}, viol: [], answer: null, finished: false, saved: false, dq: null });
 }
 resetState();
-export const ui = { toast() {}, openMicro() {}, openPlate() {}, openIncub() {}, accident() {} };                        // ui.js / main.js to'ldiradi
+export const ui = { toast() {}, openMicro() {}, openPlate() {}, openIncub() {}, openNote() {}, accident() {} };                        // ui.js / main.js to'ldiradi
 export const name = id => items[id]?.name || id;
 export function violate(key, msg, safety = false) { if (!S.viol.some(v => v.key === key)) S.viol.push({ key, msg, safety }); if (safety || S.mode === 'train') { ui.toast(msg, safety ? 'danger' : 'warn'); sfx('bad'); } }
 // Xavfli hodisa: tushuntirish, jarima, imtihonda og'ir xato uchun chetlashtirish (jadval — hazards.js)
@@ -386,6 +386,32 @@ export async function streakSlant() {
   S.f.slant = true; S.slantSp = (S.loop.culture || []).slice(); S.loop.culture = null; S.loop.dirty = true; S.loop.sterile = false;
   await moveTip(o, V(), at(top, .02, .08, .03), items.loop.heldQ, .4); endShot(.4);
 }
+// ---------------- 7-ish: katalaza va oksidaza testlari ----------------
+export async function placeOxDisk() {
+  const sl = S.slide, o = items.pinset.obj, n = (sl.disks || []).length, m = oxd.disks[n], top = slide.g.localToWorld(m.position.clone()), q = dirQ(.45, .92, .35); shotSlide();
+  await moveTip(o, V(), at(top, 0, .014, 0), q, .45, .01); await moveTip(o, V(), at(top, 0, .0012, 0), q, .22); pinset.squeeze(0); sfx('tweez'); await wait(.25);
+  sl.disks = sl.disks || []; sl.disks.push({ sp: null, t: 0 }); m.visible = true; m.material.color.setHex(0xfbfbf6); S.pinset.disk = null; buildDisk(null);
+  await moveTip(o, V(), at(top, .015, .05, .02), items.pinset.heldQ, .35); endShot(.4);
+}
+export async function loopBiochem() {
+  const sl = S.slide, o = items.loop.obj, q = dirQ(.62, .62, .55); if (!S.loop.culture) { ui.toast(`Qovuzloqda kultura yo'q.`, 'warn'); return; }
+  const sp = S.loop.culture[0], free = (sl.disks || []).findIndex(d => !d.sp), onDrop = sl.h2o2 && !sl.catSp;
+  if (!onDrop && free < 0) { ui.toast(`Kulturani qo'yadigan joy yo'q: H₂O₂ tomchisi yoki bo'sh disk kerak.`, 'warn'); return; }
+  const top = onDrop ? slideTop() : slide.g.localToWorld(oxd.disks[free].position.clone()); shotSlide();
+  await moveTip(o, V(), at(top, 0, .014, 0), q, .5, .012); await moveTip(o, V(), at(top, 0, .0016, 0), q, .22);
+  if (onDrop) {
+    const hot = S.loop.temp > 100; if (hot) { emit('steam', top, 5); spatter(top, 0xe8f4ff, 8, 1.2); hazard('hotH2O2'); }
+    await tween(.9, k => { const a = k * 22; o.quaternion.copy(q); o.position.set(top.x + Math.cos(a) * .0028, top.y + .0016, top.z + Math.sin(a) * .0028).sub(V(0, .168, 0).applyQuaternion(q)); });
+    sl.catSp = sp; S.f.catalase = true; if (COLONY[sp]?.cat || hot) { fizz(at(top, 0, .0008, 0), 8, .006); ui.toast(`Kislorod pufakchalari ajralmoqda — katalaza musbat.`, 'ok'); } else ui.toast(`Pufakcha yo'q — katalaza manfiy.`);
+  } else {
+    await tween(.7, k => { o.position.y += Math.sin(k * 26) * .0002; }); sfx('rub');
+    sl.disks[free].sp = sp; sl.disks[free].t = S.time;
+    const ox = COLONY[sp]?.ox, m = oxd.disks[free]; if (ox) tween(5, k => m.material.color.setRGB(.98 - .72 * k, .98 - .78 * k, .96 - .30 * k));
+    ui.toast(ox ? `Disk ko'k-binafsha rangga kirmoqda — oksidaza musbat.` : `Disk rangi o'zgarmadi — oksidaza manfiy.`, ox ? 'ok' : 'info');
+  }
+  S.loop.culture = null; S.loop.dirty = true; S.loop.sterile = false; S.f.inoculated = true;
+  await moveTip(o, V(), at(top, .03, .05, .03), items.loop.heldQ, .35); endShot(.6);
+}
 // ---------------- Xatolar oqibati ----------------
 async function fireSpirit(fromSlide) {
   const o = items.b_alc.obj; shotLamp(); if (!fromSlide) await moveTip(o, V(), at(FLAME, .03, .015, .01), dirQ(.5, 1, .3), .55); emit('fire', at(FLAME, .012, 0, 0), 30); fxState.flash = 1.2; fxState.shake = .8; sfx('burst'); burnAt(V(lampTip.x + .035, .004, lampTip.z + .03), 3.0, 5, 1.25, .05); spill(lampTip.x + .04, lampTip.z + .035, 0xb9c9ea, .06, .15); emit('smoke', at(FLAME, .02, .07, 0), 10);
@@ -427,6 +453,8 @@ export function resolve(id) {
     if (S.plate.incubH > 0) return { label: `Kosachani termostatdan olish`, run: plateFromInc };
     return { label: `Inkubatsiya vaqtini tanlash (37 °C)`, run: async () => ui.openIncub() };
   }
+  if (id === 'oxvial' && items.oxvial) return R === 'pinset' ? (S.pinset.disk ? bad(`Pinsetda disk bor`) : S.pinset.temp > 200 ? bad(`Pinset juda qizigan — soviting`) : { label: `Oksidaza diskini pinset bilan olish`, run: () => takeDisk('ox', 'oxvial') }) : bad(`Disk faqat pinset bilan olinadi`);
+  if (id === 'notebook' && items.notebook) return R ? bad(`Avval qo'ldagi narsani qo'ying`) : { label: `Natijalarni daftarga yozish`, run: async () => ui.openNote() };
   if ((id === 'abxbox' || id === 'discbox') && items[id]) return R === 'pinset' ? (S.pinset.disk ? bad(`Pinsetda disk bor`) : S.pinset.temp > 200 ? bad(`Pinset juda qizigan — soviting`) : { label: `${name(id)}dan disk olish`, run: () => takeDisk(id === 'abxbox' ? 'hexa' : 'paper', id) }) : bad(`Disk faqat steril pinset bilan olinadi`);
   if (id === 'saliva' && items.saliva) return R === 'pinset' ? (S.pinset.disk !== 'paper' ? bad(`Avval steril qog'oz diskni oling`) : S.pinset.wet ? bad(`Disk allaqachon namlangan`) : { label: `Diskka so'lak shimdirish`, run: soakSaliva }) : bad(`So'lakka disk pinset bilan botiriladi`);
   if (id === 'slant' && items.slant) return R === 'loop' && S.loop.culture ? { label: `Qiyshiq agarga shtrix qilib ekish`, run: streakSlant } : bad(R === 'loop' ? `Qovuzloqda kultura yo'q` : `Qiyshiq agarga qovuzloq bilan ekiladi`);
@@ -452,9 +480,11 @@ export function resolve(id) {
   }
   if (id === 'slidebox') { if (sl) return bad(`Bitta buyum oynachasi yetarli`); if (R) return bad(`Avval o'ng qo'ldagi narsani qo'ying`); if (L != null) return both(); return { label: `Toza buyum oynachasini olish`, run: takeSlide }; }
   if (id === 'slide') {
-    if (!R && L != null) return both(); if (!R) return { label: `Buyum oynachasini olish`, run: () => pickUp('slide') }; if (R === 'loop') return { label: S.loop.culture ? cfg.lab.smearLabel || `Kulturani oynachaga surtish` : `Qovuzloqni oynachaga tekkizish`, run: loopOnSlide };
+    if (!R && L != null) return both(); if (!R) return { label: `Buyum oynachasini olish`, run: () => pickUp('slide') }; if (R === 'loop' && cfg.lab.biochem) return { label: S.loop.culture ? `Kulturani tomchiga yoki diskka surtish` : `Qovuzloqda kultura yo'q`, run: loopBiochem };
+    if (R === 'loop') return { label: S.loop.culture ? cfg.lab.smearLabel || `Kulturani oynachaga surtish` : `Qovuzloqni oynachaga tekkizish`, run: loopOnSlide };
     if (R.startsWith('b_')) return { label: `${name(R)} tomizish`, run: () => bottleOnSlide(R) }; if (R === 'wash') return { label: `Suv bilan yuvish`, run: washSlide }; if (R === 'paper') return cfg.lab.steam && sl.smear && sl.fixed && !sl.paperUsed ? { label: `Surtma yuzasiga filtr qog'oz qo'yish`, run: paperOnSlide } : { label: `Filtr qog'ozda quritish`, run: blotSlide };
     if (R === 'spreader') return { label: `Silliq oyna bilan yupqa surtma qilish`, run: spreadSmear };
+    if (R === 'pinset' && S.pinset.disk === 'ox') return (sl.disks || []).length >= 2 ? bad(`2 ta disk yetarli`) : { label: `Oksidaza diskini oynachaga qo'yish`, run: placeOxDisk };
     if (R === 'pinset') return slide.pap.visible ? { label: `Qog'ozni pinset bilan olib tashlash`, run: removePaper } : bad(`Pinset bu yerda kerak emas`);
   }
   if (id === 'tray') { if (R === 'slide') return { label: `Oynachani shisha ko'prikchaga qo'yish`, run: () => placeSlide('bridge') }; if (sl?.where === 'bridge') return resolve('slide'); return R ? { label: `${name(R)} — joyiga qo'yish`, run: putDown } : null; }

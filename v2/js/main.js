@@ -5,7 +5,7 @@ import { buildRoom, OCC } from './room.js';
 import * as P from './props.js';
 import { loadHands, initHands, updateHands, letGo } from './hands.js';
 import { S, resetState, ui, resolve, stepLab, violate, cfg, hazard, incubate, redrawPlate } from './core.js';
-import { PlateView, ABX, LYSO_STD, newLysoAct, sir, isoCount, lysoMg } from './plate.js';
+import { PlateView, ABX, LYSO_STD, newLysoAct, sir, isoCount, lysoMg, COLONY } from './plate.js';
 import { $, refresh, resetUI, stepTimer, showResult, cur, hint } from './ui.js';
 import { doAction, stepInteract, measure, setDemoTarget } from './interact.js';
 import { stepTweens } from './anim.js';
@@ -25,6 +25,7 @@ const LABS = [
   { id: 'ziehl', short: `10 · Sil-Nilsen`, mod: () => import('./labs/ziehl.js') },
   { id: 'culture', short: `5–6 · Ekish`, mod: () => import('./labs/culture.js') },
   { id: 'abx', short: `8 · Antibiotiklar`, mod: () => import('./labs/abx.js') },
+  { id: 'biochem', short: `7 · Katalaza/oksidaza`, mod: () => import('./labs/biochem.js') },
   { id: 'lyso', short: `11 · Lizotsim`, mod: () => import('./labs/lyso.js') },
   { id: 'cand', short: `19 · Kandida`, mod: () => import('./labs/cand.js') },
 ];
@@ -136,6 +137,16 @@ ui.openIncub = async () => { $('incub').classList.remove('hidden'); };
 $('incClose').onclick = () => $('incub').classList.add('hidden');
 document.querySelectorAll('[data-hours]').forEach(b => b.onclick = async () => { $('incub').classList.add('hidden'); await incubate(+b.dataset.hours); });
 
+ui.openNote = async () => {
+  const N = S.noteAns ? { ...S.noteAns } : {};
+  $('noteRows').innerHTML = [['cat', `Katalaza (H₂O₂ tomchisi)`], ['ox1', `Oksidaza — 1-disk`], ['ox2', `Oksidaza — 2-disk`]]
+    .map(([k, t]) => `<div class="nrow"><span>${t}</span><span class="sir" data-k="${k}">${['+', '-'].map(v => `<button data-v="${v}" class="${N[k] === v ? 'on' : ''}">${v === '+' ? 'musbat (+)' : 'manfiy (−)'}</button>`).join('')}</span></div>`).join('');
+  $('noteRows').querySelectorAll('button').forEach(b => b.onclick = () => { N[b.parentNode.dataset.k] = b.dataset.v; b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); sfx('click'); });
+  $('noteSave').onclick = () => { S.noteAns = N; S.f.noteSaved = true; $('note').classList.add('hidden'); ui.toast(`Natijalar daftarga yozildi.`, 'ok'); sfx('ok'); };
+  $('note').classList.remove('hidden');
+};
+$('noteClose').onclick = () => $('note').classList.add('hidden');
+
 // ---------------- Avariya haqida xabar va imtihondan chetlashtirish ----------------
 let accT = 0;
 ui.accident = (h, key) => {
@@ -176,4 +187,4 @@ function frame() {
 // yashirin oynada rAF to'xtaydi — harakatlar osilib qolmasligi uchun taymer ham bor
 function next() { if (pending) return; pending = true; let done = false; const run = () => { if (done) return; done = true; pending = false; frame(); }; requestAnimationFrame(run); setTimeout(run, 150); }
 snap(); next(); setTimeout(() => { $('load').classList.add('out'); setTimeout(() => $('load').remove(), 900); }, 120);
-window.__lab = { S, E, P, resolve, doAction, step, ABX, sir, isoCount, lysoMg, get lab() { return lab; }, micro, start, showMe, setSpeed, frameShot, endShot, snap, THREE };
+window.__lab = { S, E, P, resolve, doAction, step, ABX, sir, isoCount, lysoMg, COLONY, get lab() { return lab; }, micro, start, showMe, setSpeed, frameShot, endShot, snap, THREE };

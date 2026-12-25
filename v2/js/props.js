@@ -372,6 +372,21 @@ function buildSaliva(p) {
   g.add(mesh(lathe([[0, .003, 0], [R0 - .0018, .003], [R0 - .0016, H * .55, 0], [0, H * .55, 0]], 40), liquid(0xe8efe6, .22, { edge: .3, glow: .04 })));
   g.add(wrap(T.handLabel(`So'lak`, 200, 150), R0 + .0003, .018, .024, 2.2)); world.add(g); g.userData.occ = [.012, .02]; reg('saliva', `So'lak namunasi`, g, { occ: [.012, .02] });
 }
+// 7-ish: oksidaza disklari flakoni, ish daftari va oynachadagi disk o'rinlari
+export const oxd = {};
+function buildBiochem() {
+  const v = new THREE.Group(); v.position.set(.30, 0, .13); const R0 = .011;
+  v.add(mesh(lathe([[0, .0012, 0], [R0 - .003, .0012], [R0, .004, .003], [R0, .030, .004], [R0 - .0014, .0325, .001], [0, .0325, 0]], 48), glass({ opacity: .06, edge: [2, .5, 1.1] })));
+  for (let i = 0; i < 5; i++) v.add(mesh(new THREE.CylinderGeometry(.0032, .0032, .0005, 24), std(0xfbfbf6, { roughness: .85 }), { pos: [(i % 2 - .5) * .003, .003 + i * .0008, ((i >> 1) - .5) * .003], rot: [0, i, .02 * i] }));
+  v.add(mesh(lathe([[0, .0325, 0], [R0 - .0012, .0328], [R0 - .001, .040], [0, .040, 0]], 32), phys(0x2f6f8f, { roughness: .45 })));
+  v.add(wrap(T.handLabel(`Oksidaza`, 220, 150), R0 + .0003, .013, .014, 2.2)); world.add(v); v.userData.occ = [.012, .014]; reg('oxvial', `Oksidaza disklari (fenilendiamin)`, v, { occ: [.012, .014] });
+  const n = new THREE.Group(); n.position.set(.145, 0, .255); n.rotation.y = -.18;
+  n.add(mesh(RB(.105, .006, .075, .002, 2), M.card(), { pos: [0, .003, 0] }));
+  n.add(mesh(new THREE.PlaneGeometry(.10, .07).rotateX(-Math.PI / 2), std(0xffffff, { roughness: .9, map: T.canvasTex(420, 300, (c, w, h) => { c.fillStyle = '#fbfaf5'; c.fillRect(0, 0, w, h); c.strokeStyle = '#b8c6d2'; c.lineWidth = 2; for (let i = 1; i < 8; i++) { c.beginPath(); c.moveTo(18, 40 + i * 30); c.lineTo(w - 18, 40 + i * 30); c.stroke(); } c.fillStyle = '#20506e'; c.font = '700 26px Onest, sans-serif'; c.fillText('ISH DAFTARI', 20, 30); }, { hi: 2 }) }), { pos: [0, .0062, 0], cast: false }));
+  n.add(mesh(new THREE.CapsuleGeometry(.0028, .07, 4, 10).rotateZ(Math.PI / 2), M.black(), { pos: [.005, .0095, .026] }));
+  world.add(n); n.userData.occ = [.05, .004]; reg('notebook', `Ish daftari`, n, { occ: [.05, .004] });
+  oxd.disks = [0, 1].map(i => { const m = mesh(new THREE.CylinderGeometry(.0032, .0032, .0005, 26), std(0xfbfbf6, { roughness: .85 }), { pos: [SL.cx - .012 + i * .024, SL.H + .0004, 0] }); m.visible = false; m.userData.noGlow = true; slide.g.add(m); return m; });
+}
 export const decor = {};
 const extras = {};
 function dispose(id) { const it = items[id]; if (!it) return; for (const o of [it.obj, it.base]) if (o) { world.remove(o); o.traverse(m => { if (m.isMesh) m.geometry.dispose(); }); } delete items[id]; delete extras[id]; }
@@ -384,6 +399,7 @@ export function setBench(o) {
   if (o.plate) { buildPlate(); buildIncub(); extras.plate = 1; extras.incub = 1; }
   if (o.slant) { buildSlant(V(-.33, 0, .12)); extras.slant = 1; }
   if (o.discs === 'hexa') { buildBox('abxbox', 'Hexa disklar qutichasi', V(.30, 0, .13), 'HEXA|disk', 0xc9b6e6, 0xc9b6e6); extras.abxbox = 1; }
+  if (o.biochem) { buildBiochem(); extras.oxvial = 1; extras.notebook = 1; }
   if (o.discs === 'paper') { buildBox('discbox', 'Steril qog\'oz disklar', V(.30, 0, .13), 'STERIL|DISKLAR', 0xdfe3e6, 0xfbfbf6); extras.discbox = 1; buildSaliva(V(.235, 0, .215)); extras.saliva = 1; }
   if (o.slideText) { const t = slideMesh(o.slideText).userData.fr.material.map; slide.g.userData.fr.material.map = t; slide.g.userData.fr.material.needsUpdate = true; }
   const hide = new Set(o.hide || []);
