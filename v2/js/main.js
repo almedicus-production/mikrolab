@@ -168,7 +168,7 @@ async function showMe() {
       if (S.busy) { await pause(50); continue; } const [text, id] = lab.guide(step[2]); hint(text);
       if (!id) { setDemoTarget(null); setSpeed(20); await pause(60); continue; } setSpeed(1); setDemoTarget(id); await pause(850); if (S.demoStop) break;
       if (S.right === 'loop' && id !== 'lamp') while (S.loop.temp > 90 && !S.demoStop) await pause(60); if (S.right === 'slide' && id === 'lamp') while (S.slide.temp > 80 && !S.demoStop) await pause(60);
-      const a = resolve(id); if (!a || a.bad) { if (++fails > 5) { ui.toast(a ? a.label : `Bu qadamni o'zingiz bajaring.`, 'warn'); break; } continue; } setDemoTarget(null); await doAction(a); if (S.scopeOpen) { ui.toast(`Endi o'zingiz kuzatib, xulosani yozing.`, 'ok'); break; }
+      const a = resolve(id); if (!a || a.bad) { if (++fails > 5) { ui.toast(a ? a.label : `Bu qadamni o'zingiz bajaring.`, 'warn'); break; } continue; } setDemoTarget(null); await doAction(a); if (S.scopeOpen || S.plateOpen || !$('incub').classList.contains('hidden') || !$('note').classList.contains('hidden')) { ui.toast(`Endi o'zingiz davom eting: natijani o'zingiz baholab, saqlang.`, 'ok'); break; }
     }
   } finally { S.demo = false; setDemoTarget(null); setSpeed(scale); document.body.classList.remove('demo'); showLabel(false); hint(''); }
 }
