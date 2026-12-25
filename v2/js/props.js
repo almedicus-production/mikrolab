@@ -41,7 +41,7 @@ export const wood = () => wood.m || (wood.m = std(0xffffff, { roughness: .55, ma
 export const POS = {
   lamp: V(-.205, 0, .02), rack: V(-.40, 0, -.15), bottles: ['nacl', 'cv', 'lug', 'alc', 'fuk'].map((k, i) => [k, V(-.185 + i * .076, 0, -.17)]),
   wash: V(.225, 0, -.13), micro: V(.435, 0, -.09), tray: V(.055, 0, .015), oil: V(.262, 0, .085), slidebox: V(-.385, 0, .115), slide: V(-.005, .0011, .185),
-  loop: V(-.265, 0, .185), paper: V(.185, 0, .195), match: V(-.112, 0, .104), petri: V(-.50, 0, .01), timer: V(.335, 0, .075), jar: V(-.09, 0, -.29),
+  loop: V(-.265, 0, .185), paper: V(.185, 0, .195), match: V(-.112, 0, .104), petri: V(-.50, 0, .01), timer: V(.265, 0, -.02), jar: V(-.09, 0, -.29),
 };
 export const MICRO_ROT = -.30;
 export const lampTip = V(0, .083, 0).add(POS.lamp);                     // pilik uchi
@@ -324,7 +324,7 @@ function buildPinset(p) {
   g.position.copy(p).add(V(.009, .0045, .004)); g.quaternion.copy(dirQ(-.10, 1, -.05)); pinset.it = reg('pinset', 'Pinset', g, { base: j, heldQ: EQ(.62, 0, -.72), lift: .12, grip: { at: V(0, .092, 0), axis: V(0, 1, 0), pose: 'pen', homeDir: V(.5, .7, .5) }, snd: 'tweez' }); pinset.jar = j;
 }
 export const spreader = {};
-function buildSpreader() { const g = slideMesh([' ', ' ']); g.userData.fr.visible = false; g.position.set(.330, .0011, .238); g.rotation.y = -.22; spreader.g = g; const hit = new THREE.Mesh(new THREE.BoxGeometry(.08, .012, .036)); hit.position.y = .005; hit.visible = false; hit.userData.hit = true; g.add(hit); reg('spreader', 'Silliq oyna', g, { heldQ: EQ(0, 0, .5), grip: { at: V(.030, .0006, 0), pose: 'slide' }, snd: 'glass' }); }
+function buildSpreader() { const g = slideMesh([' ', ' ']); g.userData.fr.visible = false; g.position.set(-.330, .0011, .228); g.rotation.y = .20; spreader.g = g; const hit = new THREE.Mesh(new THREE.BoxGeometry(.08, .012, .036)); hit.position.y = .005; hit.visible = false; hit.userData.hit = true; g.add(hit); reg('spreader', 'Silliq oyna', g, { heldQ: EQ(0, 0, .5), grip: { at: V(.030, .0006, 0), pose: 'slide' }, snd: 'glass' }); }
 // Tanlangan ishga mos stol: flakonlar, qo'shimcha jihozlar, keraksizlarini olib qo'yish
 // ---------------- 5–11-ishlar: Petri kosachasi, termostat, disklar ----------------
 export const plate = {}, incub = {};
@@ -377,12 +377,12 @@ function buildSaliva(p) {
 // 7-ish: oksidaza disklari flakoni, ish daftari va oynachadagi disk o'rinlari
 export const oxd = {};
 function buildBiochem() {
-  const v = new THREE.Group(); v.position.set(.252, 0, .105); const R0 = .011;
+  const v = new THREE.Group(); v.position.set(.205, 0, .075); const R0 = .011;
   v.add(mesh(lathe([[0, .0012, 0], [R0 - .003, .0012], [R0, .004, .003], [R0, .030, .004], [R0 - .0014, .0325, .001], [0, .0325, 0]], 48), glass({ opacity: .06, edge: [2, .5, 1.1] })));
   for (let i = 0; i < 5; i++) v.add(mesh(new THREE.CylinderGeometry(.0032, .0032, .0005, 24), std(0xfbfbf6, { roughness: .85 }), { pos: [(i % 2 - .5) * .003, .003 + i * .0008, ((i >> 1) - .5) * .003], rot: [0, i, .02 * i] }));
   v.add(mesh(lathe([[0, .0325, 0], [R0 - .0012, .0328], [R0 - .001, .040], [0, .040, 0]], 32), phys(0x2f6f8f, { roughness: .45 })));
   v.add(wrap(T.handLabel(`Oksidaza`, 220, 150), R0 + .0003, .013, .014, 2.2)); world.add(v); v.userData.occ = [.012, .014]; reg('oxvial', `Oksidaza disklari (fenilendiamin)`, v, { occ: [.012, .014] });
-  const n = new THREE.Group(); n.position.set(.145, 0, .255); n.rotation.y = -.18;
+  const n = new THREE.Group(); n.position.set(.130, 0, .285); n.rotation.y = -.18;
   n.add(mesh(RB(.105, .006, .075, .002, 2), M.card(), { pos: [0, .003, 0] }));
   n.add(mesh(new THREE.PlaneGeometry(.10, .07).rotateX(-Math.PI / 2), std(0xffffff, { roughness: .9, map: T.canvasTex(420, 300, (c, w, h) => { c.fillStyle = '#fbfaf5'; c.fillRect(0, 0, w, h); c.strokeStyle = '#b8c6d2'; c.lineWidth = 2; for (let i = 1; i < 8; i++) { c.beginPath(); c.moveTo(18, 40 + i * 30); c.lineTo(w - 18, 40 + i * 30); c.stroke(); } c.fillStyle = '#20506e'; c.font = '700 26px Onest, sans-serif'; c.fillText('ISH DAFTARI', 20, 30); }, { hi: 2 }) }), { pos: [0, .0062, 0], cast: false }));
   n.add(mesh(new THREE.CapsuleGeometry(.0028, .07, 4, 10).rotateZ(Math.PI / 2), M.black(), { pos: [.005, .0095, .026] }));
@@ -406,9 +406,9 @@ export function setBench(o) {
   if (o.vidal) { P2.buildVidal(); for (const id of ['vrow0', 'vrow1', 'vrow2', 'serum', 'dg_ty', 'dg_pa', 'dg_pb']) extras[id] = 1; }
   if (o.ascoli) { P2.buildAscoli(); for (const id of ['ptube0', 'ptube1', 'pser', 'pext']) extras[id] = 1; }
   if (o.slant) { buildSlant(V(-.33, 0, .12)); extras.slant = 1; }
-  if (o.discs === 'hexa') { buildBox('abxbox', 'Hexa disklar qutichasi', V(.252, 0, .105), 'HEXA|disk', 0xc9b6e6, 0xc9b6e6); extras.abxbox = 1; }
+  if (o.discs === 'hexa') { buildBox('abxbox', 'Hexa disklar qutichasi', V(.145, 0, .065), 'HEXA|disk', 0xc9b6e6, 0xc9b6e6); extras.abxbox = 1; }
   if (o.biochem) { buildBiochem(); extras.oxvial = 1; extras.notebook = 1; }
-  if (o.discs === 'paper') { buildBox('discbox', 'Steril qog\'oz disklar', V(.252, 0, .105), 'STERIL|DISKLAR', 0xdfe3e6, 0xfbfbf6); extras.discbox = 1; buildSaliva(V(.150, 0, .232)); extras.saliva = 1; }
+  if (o.discs === 'paper') { buildBox('discbox', 'Steril qog\'oz disklar', V(.145, 0, .065), 'STERIL|DISKLAR', 0xdfe3e6, 0xfbfbf6); extras.discbox = 1; buildSaliva(V(.180, 0, .215)); extras.saliva = 1; }
   if (o.slideText) { const t = slideMesh(o.slideText).userData.fr.material.map; slide.g.userData.fr.material.map = t; slide.g.userData.fr.material.needsUpdate = true; }
   const hide = new Set(o.hide || []);
   for (const id of ['slidebox', 'wash', 'paper', 'tray', 'micro', 'loop', 'b_oil', 'match', 'lamp']) { const it = items[id]; if (!it) continue; const v = !hide.has(id); it.obj.visible = v; if (it.base) it.base.visible = v; }

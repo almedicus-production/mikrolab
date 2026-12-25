@@ -7,7 +7,7 @@ const P = () => S.plate;
 export default makeStain({
   id: 'lyso', no: '11-ish', title: `So'lakda lizotsim faolligini aniqlash`, short: `11 · Lizotsim`,
   task: `M. lysodeikticus gazonini eking, so'lak shimdirilgan diskni qo'ying va o'sishdan to'xtagan zonani o'lchab lizotsim miqdorini aniqlang.`,
-  bench: { slideText: ['Lizotsim', '11-ish'], bottles: [], plate: true, pinset: [.330, .238], discs: 'paper', hide: ['slidebox', 'wash', 'paper', 'tray', 'micro', 'b_oil'] },
+  bench: { slideText: ['Lizotsim', '11-ish'], bottles: [], plate: true, pinset: [.215, -.075], discs: 'paper', hide: ['slidebox', 'wash', 'paper', 'tray', 'micro', 'b_oil'] },
   TUBES: [{ label: 'M. lysodeikticus', sp: ['ml'], growth: 0xe6d460 }],
   plateMode: 'lawn', plateView: 'lyso',
   steps: [

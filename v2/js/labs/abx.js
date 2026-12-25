@@ -7,7 +7,7 @@ const P = () => S.plate;
 export default makeStain({
   id: 'abx', no: '8-ish', title: `Antibiotiklarga sezgirlik (disk-diffuziya)`, short: `8 · Antibiotiklar`,
   task: `S. aureus kulturasini gazon qilib eking, Hexa diskni qo'ying va inkubatsiyadan keyin to'siq zonalarini o'lchab sezgirlikni aniqlang.`,
-  bench: { slideText: ['Antibiotik', '8-ish'], bottles: [], plate: true, pinset: [.330, .238], discs: 'hexa', hide: ['slidebox', 'wash', 'paper', 'tray', 'micro', 'b_oil'] },
+  bench: { slideText: ['Antibiotik', '8-ish'], bottles: [], plate: true, pinset: [.215, -.075], discs: 'hexa', hide: ['slidebox', 'wash', 'paper', 'tray', 'micro', 'b_oil'] },
   TUBES: [
     { label: 'S. aureus', sp: ['sa'], growth: 0xe8b23c },
     { label: 'E. coli', sp: ['ec'], growth: 0xdcd5bd },

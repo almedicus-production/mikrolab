@@ -7,7 +7,7 @@ const sl = () => S.slide;
 export default makeStain({
   id: 'biochem', no: '7-ish', title: `Katalaza va oksidaza testlari`, short: `7 · Katalaza/oksidaza`,
   task: `Buyum oynachasida katalaza (H₂O₂ bilan) va oksidaza (fenilendiaminli disk bilan) testlarini qo'ying va natijalarni daftarga yozing.`,
-  bench: { slideText: ['Katalaza', '7-ish'], bottles: ['h2o2'], pinset: [.330, .238], biochem: true, hide: ['micro', 'wash', 'b_oil'] },
+  bench: { slideText: ['Katalaza', '7-ish'], bottles: ['h2o2'], pinset: [.215, -.075], biochem: true, hide: ['micro', 'wash', 'b_oil'] },
   TUBES: [
     { label: 'E. coli', sp: ['ec'], growth: 0xdcd5bd },
     { label: 'P. aeruginosa', sp: ['pa'], growth: 0xc3d08a },

@@ -47,12 +47,16 @@ function rackBase(w, d, cols, rows, sx, sz, topY = .036) {
 }
 
 // ---------------- Steril pipetkalar va qo'ldagi pipetka ----------------
-export function buildPipette(p = V(.10, 0, .225)) {
+export function buildPipette(p = V(.120, 0, .222)) {
   // qutidagi zapas pipetkalar
+  // past bortli ochiq quti: pipetkalar ichida yotadi, yorlig'i old devorida
   const box = new THREE.Group(); box.position.copy(p); box.rotation.y = -.12;
-  box.add(mesh(RB(.175, .017, .038, .002, 2), M.card(), { pos: [0, .0085, 0] }));
-  box.add(mesh(new THREE.PlaneGeometry(.168, .032).rotateX(-Math.PI / 2), std(0xffffff, { roughness: .85, map: T.canvasTex(512, 110, (c, w, h) => { c.fillStyle = '#f3f1ea'; c.fillRect(0, 0, w, h); c.fillStyle = '#2a6f8f'; c.fillRect(0, 0, w, 10); c.fillStyle = '#1d4a63'; c.font = '700 40px Onest, sans-serif'; c.textAlign = 'center'; c.fillText('STERIL PIPETKALAR', w / 2, 62); c.font = '500 26px Onest, sans-serif'; c.fillStyle = '#56707e'; c.fillText('1 ml · 0,1 ml bo\u2018linmali', w / 2, 95); }, { hi: 2 }) }), { pos: [0, .0172, 0], cast: false }));
-  for (let i = 0; i < 3; i++) box.add(mesh(new THREE.CylinderGeometry(.0023, .0012, .14, 12).rotateZ(Math.PI / 2), glass({ opacity: .07, edge: [1.6, .5, 1.2], side: THREE.FrontSide }), { pos: [.004, .0205, -.011 + i * .011] }));
+  const card = M.card(), W = .186, D = .050, RIM = .021;
+  box.add(mesh(RB(W, .005, D, .0015, 1), card, { pos: [0, .0025, 0] }));
+  for (const z of [-D / 2 + .002, D / 2 - .002]) box.add(mesh(RB(W, RIM, .004, .0012, 1), card, { pos: [0, RIM / 2, z] }));
+  for (const x of [-W / 2 + .002, W / 2 - .002]) box.add(mesh(RB(.004, RIM, D - .008, .0012, 1), card, { pos: [x, RIM / 2, 0] }));
+  box.add(mesh(new THREE.PlaneGeometry(.168, .015), std(0xffffff, { roughness: .85, map: T.canvasTex(512, 48, (c, w, h) => { c.fillStyle = '#f3f1ea'; c.fillRect(0, 0, w, h); c.fillStyle = '#2a6f8f'; c.fillRect(0, 0, w, 5); c.fillStyle = '#1d4a63'; c.font = '700 26px Onest, sans-serif'; c.textAlign = 'center'; c.fillText('STERIL PIPETKALAR · 1 ml', w / 2, 36); }, { hi: 2 }) }), { pos: [0, .0125, D / 2 + .0002], cast: false }));
+  for (let i = 0; i < 3; i++) box.add(mesh(new THREE.CylinderGeometry(.0023, .0012, .14, 12).rotateZ(Math.PI / 2), glass({ opacity: .07, edge: [1.6, .5, 1.2], side: THREE.FrontSide }), { pos: [.004, .0075 + i * .0012, -.016 + i * .009], rot: [0, .01 * i, 0] }));
   world.add(box); box.userData.occ = [.085, .006];
   reg('pipbox', `Steril pipetkalar`, box, { occ: [.085, .006] });
   // ishchi pipetka: mahalliy bosh — uchi
@@ -64,7 +68,8 @@ export function buildPipette(p = V(.10, 0, .225)) {
   g.add(mesh(lathe([[.0026, L * .915, 0], [.0070, L * .935, .004], [.0082, L * .975, .006], [.0062, L * 1.012, .005], [.0030, L * 1.022, .002], [0, L * 1.024, 0]], 28), phys(0xc0503a, { roughness: .62 })));
   const lq = mesh(new THREE.CylinderGeometry(.0019, .0013, .030, 14), liquid(0xcfe4f0, .55, { edge: .25, glow: .06 }), { pos: [0, .030, 0], cast: false });
   lq.visible = false; lq.userData.noGlow = true; g.add(lq); pip.liq = lq;
-  g.position.copy(p).add(V(-.085, .0275, .004)); g.quaternion.copy(dirQ(1, .035, .10));
+  // quti ichida yotadi: grusha tagga tegib turadi, uchi boshqa pipetkalarning ustida
+  g.position.copy(p).add(V(-.0772, .0123, -.0046)); g.quaternion.copy(dirQ(.993, .028, .118));
   pip.g = g; pip.it = reg('pipette', `Pipetka`, g, { heldQ: EQ(.55, 0, -.78), lift: .10, snd: 'glass', grip: { at: V(0, .062, 0), axis: UP, pose: 'pen', homeDir: V(1, .035, .10) } });
 }
 export function setPipLiq(on, color) { pip.liq.visible = !!on; if (on && color) pip.liq.material.color.setHex(color); }
@@ -92,9 +97,9 @@ export function buildDil(p = V(-.27, 0, -.19)) {
 
 // ---------------- 12-ish: Vidal qatorlari, zardob va diagnostikumlar ----------------
 export const VID_N = 6;
-export function buildVidal(p = V(.225, 0, -.075)) {
+export function buildVidal(p = V(.105, 0, -.070)) {
   vr.rows.length = 0;
-  const base = keepBase(rackBase(.162, .268, 3, VID_N, .050, .042)); base.position.copy(p); world.add(base);
+  const base = keepBase(rackBase(.162, .268, 3, VID_N, .050, .042, .050)); base.position.copy(p); world.add(base);
   base.userData.occ = [.095, .004]; base.userData.id = 'vidrack'; vr.base = base; vr.home = p.clone();
   for (let j = 0; j < 3; j++) {
     const row = new THREE.Group(), list = [];
@@ -141,7 +146,7 @@ export function buildAscoli(p = V(.09, 0, -.145)) {
   reg('pext', `Teri termoekstrakti (antigen)`, asc.ext, { occ: [.011, .02], snd: 'tube' });
 }
 // dezinfeksiya eritmasi stakani: ishlatilgan pipetkalar shu yerga tashlanadi
-export function buildDez(p = V(.345, 0, -.16)) {
+export function buildDez(p = V(.315, 0, -.235)) {
   const g = new THREE.Group(); g.position.copy(p); const R = .030, H = .085;
   g.add(mesh(lathe([[0, .0015, 0], [R - .004, .0015], [R, .005, .004], [R, H, .003], [R - .0018, H + .0015, .001], [0, H + .0015, 0]], 56), glass({ opacity: .05, edge: [2, .5, 1.1], side: THREE.FrontSide })));
   g.add(mesh(lathe([[0, .004, 0], [R - .0022, .004], [R - .002, H * .62, 0], [R - .0032, H * .62 + .0008, 0], [0, H * .62 + .0006, 0]], 48), liquid(0xcfe0d8, .22, { edge: .3, glow: .04 })));
