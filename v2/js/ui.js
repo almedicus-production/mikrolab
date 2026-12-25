@@ -1,6 +1,7 @@
 // Interfeys: bosqich paneli, holat, taymer, natija va jurnal
 import * as THREE from 'three';
-import { S, ui, name } from './core.js';
+import { S, ui, name, penalty } from './core.js';
+import { TIER } from './hazards.js';
 import { icon, hydrate } from './icons.js';
 import { slide, items } from './props.js';
 import { camera } from './engine.js';
@@ -49,11 +50,17 @@ export function stepTimer(lab, zoomCss = 1) {
 // ---------------- Natija va jurnal ----------------
 const KEY = 'mikrolab2_journal'; const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
 export function showResult(lab) {
-  const R = lab.score(), grade = R.total >= 86 ? `A'lo` : R.total >= 71 ? `Yaxshi` : R.total >= 55 ? `Qoniqarli` : `Qoniqarsiz`, groups = [...new Set(R.rows.map(r => r.group))]; $('resTotal').innerHTML = `<b>${R.total}</b><span>/ 100 ball · ${grade}</span>`;
+  const R = lab.score(), pen = penalty(), dq = S.dq; R.total = Math.max(0, R.total - pen); if (dq) R.total = 0;
+  const grade0 = R.total >= 86 ? `A'lo` : R.total >= 71 ? `Yaxshi` : R.total >= 55 ? `Qoniqarli` : `Qoniqarsiz`, groups = [...new Set(R.rows.map(r => r.group))], grade = dq ? `Chetlashtirildi` : grade0;
+  $('resTotal').innerHTML = `<b>${R.total}</b><span>/ 100 ball · ${grade}</span>`;
   $('resRows').innerHTML = groups.map(g => { const rs = R.rows.filter(r => r.group === g), sum = k => rs.reduce((a, r) => a + r[k], 0); return `<h4>${g}<span>${+sum('got').toFixed(1)} / ${sum('max')}</span></h4>` + rs.map(r => `<div class="rrow ${r.got >= r.max ? 'ok' : r.got > 0 ? 'part' : 'no'}"><span>${r.text}</span><b>${+r.got.toFixed(1)} / ${r.max}</b></div>`).join(''); }).join('');
-  $('resExplain').innerHTML = `<h4>Preparat nega shunday ko'rindi</h4><ul>${R.explain.map(x => `<li>${x}</li>`).join('')}</ul>` + (R.truth.length ? `<div>Preparatdagi bakteriyalar: <b>${R.truth.map(t => lab.names[t] || t).join('; ')}</b></div>` : '') + (S.viol.length ? `<h4>Qayd etilgan xatolar</h4><ul>${S.viol.map(v => `<li class="${v.safety ? 's' : ''}">${v.msg}</li>`).join('')}</ul>` : '');
+  $('resDq') || $('resWho').insertAdjacentHTML('afterend', '<div id="resDq" class="hidden"></div>');
+  const dqEl = $('resDq'); dqEl.classList.toggle('hidden', !dq && !pen);
+  if (dq) dqEl.textContent = `Imtihondan chetlashtirildi: ${S.viol.find(v => v.key === dq).msg.split('.')[0]}. Og'ir xavfsizlik xatosi — ish to'xtatildi, natija 0 ball.`;
+  else if (pen) dqEl.textContent = `Xavfsizlik xatolari uchun ${pen} ball ayirildi.`;
+  $('resExplain').innerHTML = `<h4>Preparat nega shunday ko'rindi</h4><ul>${R.explain.map(x => `<li>${x}</li>`).join('')}</ul>` + (R.truth.length ? `<div>Preparatdagi bakteriyalar: <b>${R.truth.map(t => lab.names[t] || t).join('; ')}</b></div>` : '') + (S.viol.filter(v => !v.hidden).length ? `<h4>Qayd etilgan xatolar</h4><ul>${S.viol.filter(v => !v.hidden).map(v => `<li class="${v.safety ? 's' : ''}">${v.msg}${v.d ? ` <b>[${TIER[v.d]}${v.p ? `, −${v.p * Math.min(2, v.n)} ball` : ''}${v.n > 1 ? `, ${v.n} marta` : ''}]</b>` : ''}</li>`).join('')}</ul>` : '');
   const nm = $('stuName').value.trim() || `Noma'lum talaba`, gr = $('stuGroup').value.trim(), when = new Date(); $('resWho').innerHTML = `<b>${esc(nm)}</b>${gr ? ` · ${esc(gr)}-guruh` : ''} · ${lab.title} · ${S.mode === 'exam' ? 'imtihon' : 'mashq'} · ${when.toLocaleString('uz-UZ')} · lab vaqti ${fmtT(S.time)}${S.demoSteps.size ? ` · ko'rsatib berilgan qadamlar: ${S.demoSteps.size}` : ''}`;
-  if (!S.saved) { S.saved = true; const J = load(); J.unshift({ t: when.toISOString(), name: nm, group: gr, lab: lab.id, short: lab.short, mode: S.mode, total: R.total, grade, dur: Math.round(S.time), demo: S.demoSteps.size, errors: S.viol.map(v => v.msg) }); try { localStorage.setItem(KEY, JSON.stringify(J.slice(0, 2000))); } catch (e) { /* */ } }
+  if (!S.saved) { S.saved = true; const J = load(); J.unshift({ t: when.toISOString(), name: nm, group: gr, lab: lab.id, short: lab.short, mode: S.mode, total: R.total, grade, dq: !!dq, dur: Math.round(S.time), demo: S.demoSteps.size, errors: S.viol.filter(v => !v.hidden).map(v => v.msg) }); try { localStorage.setItem(KEY, JSON.stringify(J.slice(0, 2000))); } catch (e) { /* */ } }
   $('result').classList.remove('hidden'); sfx('ok');
 }
 export function showJournal() {

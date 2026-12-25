@@ -7,6 +7,7 @@ import { V, EQ, mesh, lathe, loft, tube, noisy, clamp, smooth } from './geo.js';
 import { scene } from './engine.js';
 import { SUN_VIS, mirrorHide } from './room.js';
 import { REAGENTS } from './sim.js';
+import { dirQ } from './anim.js';
 
 export const items = {};            // id -> { name, obj, home, homeQ, heldQ, ... }
 export const world = new THREE.Group(); scene.add(world);
@@ -72,7 +73,7 @@ function buildRack() {
     if (holes) for (let i = 0; i < 5; i++) { const h = new THREE.Path(); h.absarc(-.072 + i * .036, 0, .0108, 0, Math.PI * 2, true); s.holes.push(h); }
     const e = new THREE.ExtrudeGeometry(s, { depth: .008, bevelEnabled: true, bevelSize: .0012, bevelThickness: .0012, bevelSegments: 2, curveSegments: 24 }); const uv = e.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 5 + y * 7, uv.getY(i) * 5); e.rotateX(-Math.PI / 2); return mesh(e, w, { pos: [0, y, 0] }); };
   g.add(plate(.002, false), plate(.074, true)); for (const x of [-W / 2 + .006, W / 2 - .006]) { const s = RB(.012, .092, D * .92, .002); g.add(mesh(s, w, { pos: [x, .048, 0] })); }
-  world.add(g); g.userData.id = 'rack'; g.userData.occ = [.075, .05]; lamp.rack = g; return g;
+  world.add(g); decor.rack = [g]; g.userData.id = 'rack'; g.userData.occ = [.075, .05]; lamp.rack = g; return g;
 }
 export function buildTubes(list) {
   tubes.forEach(t => { world.remove(t.obj); delete items[t.id]; }); tubes.length = 0;
@@ -113,7 +114,7 @@ function buildLoop() {
   const q = EQ(0, 0, -Math.PI / 2 + .055, 'XYZ').premultiply(EQ(0, .10, 0)), dir = V(0, 1, 0).applyQuaternion(q);
   // dastasi o'ngda yotadi, ish uchi chapda, havoda turadi
   const q2 = EQ(0, 0, -Math.PI / 2 + .035).premultiply(EQ(0, .10, 0)); g.quaternion.copy(q2); const d2 = V(0, 1, 0).applyQuaternion(q2);
-  g.position.copy(POS.loop).add(V(-.120, .0235, 0)); rest.position.copy(g.position).addScaledVector(d2, .118); rest.position.y = 0; rest.rotation.y = .12; world.add(rest); rest.userData.occ = [.016, .008];
+  g.position.copy(POS.loop).add(V(-.120, .0235, 0)); rest.position.copy(g.position).addScaledVector(d2, .118); rest.position.y = 0; rest.rotation.y = .12; world.add(rest); rest.userData.occ = [.016, .008]; decor.rest = [rest];
   g.position.y = .0168 + .004 - d2.y * .118; const end = g.position.clone().addScaledVector(d2, .24); // uchi stolga tegadi
   if (end.y < .0045) g.position.y += .0045 - end.y;
   reg('loop', 'Qovuzloq', g, { heldQ: EQ(.62, 0, -.72), occ: null });
@@ -122,13 +123,13 @@ function buildLoop() {
 // ---------------- Oynachalar qutisi va buyum oynachasi ----------------
 export const SL = { L: .076, W: .026, H: .0011, cx: .010 };
 export const slide = {};
-export function slideMesh() {
+export function slideMesh(txt = ['Gram', '1-ish']) {
   const g = new THREE.Group(), gl = glass({ opacity: .06, edge: [1.4, .35, 1.25], tint: [.55, .85, .75], side: THREE.FrontSide });
   g.add(mesh(new THREE.BoxGeometry(SL.L, SL.H, SL.W), gl, { pos: [0, SL.H / 2, 0] }));
   const eg = new THREE.BoxGeometry(SL.L + .0001, SL.H * .96, SL.W + .0001); eg.clearGroups(); eg.setIndex([...eg.index.array.slice(0, 12), ...eg.index.array.slice(24)]);  // faqat yon qirralar
   g.add(mesh(eg, glass({ color: 0x8fc9b8, opacity: .62, edge: [1, .1, 1.2], tint: [.7, 1, .9], side: THREE.FrontSide }), { pos: [0, SL.H / 2, 0] }));
   // xira (matlangan) uchi
-  const fr = mesh(new THREE.PlaneGeometry(.018, SL.W * .985).rotateX(-Math.PI / 2), std(0xdfe4e2, { roughness: .95, transparent: true, opacity: .82, map: T.canvasTex(192, 260, (c, w, h) => { c.fillStyle = '#eceeec'; c.fillRect(0, 0, w, h); c.save(); c.translate(w / 2, h / 2); c.rotate(-Math.PI / 2); c.fillStyle = '#39414a'; c.font = 'italic 600 52px Onest, sans-serif'; c.textAlign = 'center'; c.fillText('Gram', 0, -14); c.font = 'italic 500 38px Onest, sans-serif'; c.fillText('1-ish', 0, 42); c.restore(); }, { hi: 2 }) }), { pos: [-SL.L / 2 + .0095, SL.H + .00008, 0], cast: false }); fr.material.polygonOffset = true; fr.material.polygonOffsetFactor = -2; g.add(fr);
+  const fr = mesh(new THREE.PlaneGeometry(.018, SL.W * .985).rotateX(-Math.PI / 2), std(0xdfe4e2, { roughness: .95, transparent: true, opacity: .82, map: T.canvasTex(192, 260, (c, w, h) => { c.fillStyle = '#eceeec'; c.fillRect(0, 0, w, h); c.save(); c.translate(w / 2, h / 2); c.rotate(-Math.PI / 2); c.fillStyle = '#39414a'; c.font = 'italic 600 52px Onest, sans-serif'; c.textAlign = 'center'; c.fillText(txt[0], 0, -14, 230); c.font = 'italic 500 38px Onest, sans-serif'; c.fillText(txt[1], 0, 42); c.restore(); }, { hi: 2 }) }), { pos: [-SL.L / 2 + .0095, SL.H + .00008, 0], cast: false }); fr.material.polygonOffset = true; fr.material.polygonOffsetFactor = -2; g.add(fr); g.userData.fr = fr;
   return g;
 }
 function filmGeo(w, d, r, h, seg = 26) { // chetlari egilgan suyuqlik pardasi (meniskli)
@@ -154,6 +155,10 @@ function buildSlides() {
   slide.filmMat = liquid(0x4b1470, .9, { edge: .1 }); slide.film = mesh(filmGeo(.050, .0245, .007, .0013), slide.filmMat, { pos: [SL.cx, SL.H, 0], cast: false }); slide.film.visible = false; slide.film.userData.noGlow = true;
   slide.drop = mesh(filmGeo(.0095, .0088, .0043, .0019), slide.filmMat, { pos: [SL.cx, SL.H, 0], cast: false }); slide.drop.visible = false; slide.drop.userData.noGlow = true;
   slide.oil = mesh(filmGeo(.0075, .0072, .0035, .0014), liquid(0xf0dc8c, .3, { edge: .35, glow: .1 }), { pos: [SL.cx, SL.H + .0001, 0], cast: false }); slide.oil.visible = false; slide.oil.userData.noGlow = true;
+  // Burri: tush qatlami (o'ngdan chapga yupqalashadi) va Sil–Nilsen: surtma ustidagi filtr qog'oz
+  const inkT = T.canvasTex(512, 256, c => { const im = c.createImageData(512, 256), n = T.fbm(256, 10, 40, 5, 33, .6); for (let i = 0; i < 131072; i++) { const x = (i % 512) / 512, y = ((i / 512) | 0) / 128 - 1, q = n[(i % 512 >> 1) + ((i / 512) | 0) * 256], tail = Math.min(1, x / (.16 + .12 * Math.abs(q)) ), e = Math.min(1, (1 - Math.abs(y) - .05 * q) * 16), a = Math.max(0, tail * e) * (.35 + .62 * x ** .7 + .12 * q) * Math.min(1, (1 - x) * 40); im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = 255; im.data[i * 4 + 3] = 255 * Math.max(0, Math.min(.98, a)); } c.putImageData(im, 0, 0); }, { srgb: false });
+  slide.ink = mesh(new THREE.PlaneGeometry(.045, .0225).rotateX(-Math.PI / 2).translate(-.0225, 0, 0), phys(0x17130f, { map: inkT, transparent: true, opacity: .95, roughness: .2, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), { pos: [.027, SL.H + .00012, 0], cast: false }); slide.ink.visible = false; slide.ink.userData.noGlow = true; g.add(slide.ink);
+  slide.pap = mesh(sheet(.042, .022, .0004, 2), M.paper().clone(), { pos: [SL.cx, SL.H + .0006, 0] }); slide.pap.visible = false; slide.pap.userData.noGlow = true; g.add(slide.pap);
   slide.film.renderOrder = slide.drop.renderOrder = 2; slide.oil.renderOrder = 3; g.add(slide.smear, slide.film, slide.drop, slide.oil);
   // teginish uchun kengroq ko'rinmas maydon (yupqa oynachani barmoq bilan topish oson bo'lsin)
   const hit = new THREE.Mesh(new THREE.BoxGeometry(SL.L + .008, .012, SL.W + .012)); hit.position.y = .005; hit.visible = false; hit.userData.hit = true; g.add(hit);
@@ -162,7 +167,10 @@ function buildSlides() {
 
 // ---------------- Tomizgichli flakonlar ----------------
 export const droppers = {};
-function buildBottle(k, pos, lab, amber, o = {}) {
+const lab = (title, sub, band, note, code) => ({ title, sub, band, note, code });
+export const LB = { nacl: lab('NaCl 0,9%', 'fiziologik eritma', '#4a7f9e', 'steril · 50 ml', 'F-01'), cv: lab('GENSTIAN|BINAFSHA', "1-bo'yoq", '#4b1a86', '50 ml', 'G-01'), lug: lab('LYUGOL', 'yod eritmasi', '#a4581a', '50 ml', 'G-02'), alc: lab('SPIRT 96°', 'etil spirti · yonuvchan', '#c23a2b', '50 ml', 'G-03'), fuk: lab('PFEYFFER|FUKSINI', "2-bo'yoq", '#b0123f', '50 ml', 'G-04'),
+  ink: lab('TUSH', 'qora, suyultirilgan', '#22201e', '50 ml', 'B-01'), nbl: lab("NEYSSER|KO'KI", 'sirka kislotali', '#1d2f86', '50 ml', 'N-01'), ves: lab('VEZUVIN', "qo'shimcha bo'yoq", '#8a4a10', '50 ml', 'N-02'), cfuk: lab('KARBOLLI|FUKSIN', 'fenol · zaharli', '#9c0f33', '50 ml', 'Z-01'), h2so4: lab('H₂SO₄ 5%', 'kislota · kuydiradi', '#c98a12', '50 ml', 'Z-02'), mbl: lab("METILEN|KO'KI", "qo'shimcha bo'yoq", '#16328c', '50 ml', 'Z-03'), h2o2: lab('H₂O₂ 3%', 'vodorod peroksid', '#2f7f96', '50 ml', 'K-01') };
+export function buildBottle(k, pos, lab, amber, o = {}) {
   const s = o.s || 1, g = new THREE.Group(); g.position.copy(pos); const R = .0235 * s, H = .064 * s, N = .0125 * s;
   const prof = [[0, .0012, 0], [R - .004, 0], [R, .003, .003], [R, H, .010 * s], [N + .001, H + .0125 * s, .006 * s], [N, H + .015 * s], [N, H + .021 * s]];
   g.add(mesh(lathe(prof, 64), amber ? glass({ color: 0x5a2606, opacity: .62, edge: [2, .35, 1.1], tint: [.6, .35, .2], side: THREE.FrontSide }) : glass({ opacity: .05, edge: [2, .5, 1.1], side: THREE.FrontSide })));
@@ -231,7 +239,7 @@ function buildPaper() {
 export const match = {};
 function buildMatch() {
   const g = new THREE.Group(); g.position.copy(POS.match); g.rotation.y = .25; const lab = std(0xffffff, { roughness: .8, map: T.canvasTex(256, 176, (c, w, h) => { c.fillStyle = '#b5352b'; c.fillRect(0, 0, w, h); c.strokeStyle = '#f0d9a8'; c.lineWidth = 6; c.strokeRect(12, 12, w - 24, h - 24); c.fillStyle = '#f6e7c4'; c.font = '800 52px Onest, sans-serif'; c.textAlign = 'center'; c.fillText('GUGURT', w / 2, 106); }, { hi: 2 }) });
-  g.add(mesh(RB(.050, .013, .035, .0008, 1), M.card(), { pos: [0, .0066, 0] })); g.add(mesh(new THREE.PlaneGeometry(.0495, .0345).rotateX(-Math.PI / 2), lab, { pos: [0, .0133, 0], cast: false })); g.add(mesh(new THREE.PlaneGeometry(.049, .010), std(0x4a2c24, { roughness: 1 }), { pos: [0, .0066, .0177], cast: false })); world.add(g); g.userData.occ = [.018, .006]; match.box = g;
+  g.add(mesh(RB(.050, .013, .035, .0008, 1), M.card(), { pos: [0, .0066, 0] })); g.add(mesh(new THREE.PlaneGeometry(.0495, .0345).rotateX(-Math.PI / 2), lab, { pos: [0, .0133, 0], cast: false })); g.add(mesh(new THREE.PlaneGeometry(.049, .010), std(0x4a2c24, { roughness: 1 }), { pos: [0, .0066, .0177], cast: false })); world.add(g); g.userData.occ = [.018, .006]; match.box = g; decor.match = [g];
   const m = new THREE.Group(); m.add(mesh(new THREE.BoxGeometry(.0021, .043, .0021).translate(0, .0235, 0), wood())); const head = mesh(new THREE.SphereGeometry(.0021, 14, 10), std(0x7a2018, { roughness: .8 }), { pos: [0, .001, 0] }); head.scale.y = 1.5; m.add(head); m.visible = false; world.add(m); match.g = m; match.head = head;
 }
 
@@ -286,26 +294,58 @@ export const timer = {};
 function buildDecor() {
   const pg = new THREE.Group(); pg.position.copy(POS.petri); const gl = glass({ opacity: .05, edge: [2.2, .5, 1.1], side: THREE.FrontSide });
   const agar = seed => T.canvasTex(512, 512, (c, w) => { c.fillStyle = '#c9a24f'; c.fillRect(0, 0, w, w); const r = T.rng(seed); for (let i = 0; i < 80; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * 220, x = w / 2 + Math.cos(a) * d, y = w / 2 + Math.sin(a) * d, q = 5 + r() * 9; const g = c.createRadialGradient(x - q * .3, y - q * .3, 0, x, y, q); g.addColorStop(0, '#fff6d8'); g.addColorStop(.7, seed % 2 ? '#ecd38c' : '#e9e4d2'); g.addColorStop(1, 'rgba(120,85,30,.5)'); c.fillStyle = g; c.beginPath(); c.arc(x, y, q, 0, 7); c.fill(); } });
-  for (let i = 0; i < 3; i++) { const d = new THREE.Group(), R = .046; d.add(mesh(lathe([[0, .001, 0], [R - .002, .001], [R - .002, .014]], 72), gl)); d.add(mesh(lathe([[R, .003, 0], [R, .0165], [0, .0168, 0]], 72), gl)); d.add(mesh(new THREE.CylinderGeometry(R - .003, R - .003, .0055, 60), phys(0xffffff, { map: agar(i + 1), roughness: .18, clearcoat: .5 }), { pos: [0, .0045, 0], cast: true })); d.position.set(i * .002 - .002, i * .0172, i * .003); d.rotation.y = i; pg.add(d); } pg.userData.occ = [.046, .025]; world.add(pg);
+  for (let i = 0; i < 3; i++) { const d = new THREE.Group(), R = .046; d.add(mesh(lathe([[0, .001, 0], [R - .002, .001], [R - .002, .014]], 72), gl)); d.add(mesh(lathe([[R, .003, 0], [R, .0165], [0, .0168, 0]], 72), gl)); d.add(mesh(new THREE.CylinderGeometry(R - .003, R - .003, .0055, 60), phys(0xffffff, { map: agar(i + 1), roughness: .18, clearcoat: .5 }), { pos: [0, .0045, 0], cast: true })); d.position.set(i * .002 - .002, i * .0172, i * .003); d.rotation.y = i; pg.add(d); } pg.userData.occ = [.046, .025]; world.add(pg); decor.petri = [pg];
   // raqamli taymer: laboratoriya vaqtini ko'rsatadi
-  const tg = new THREE.Group(); tg.position.copy(POS.timer); tg.rotation.y = -.45; tg.add(mesh(RB(.062, .046, .016, .006, 5), phys(0xd5d8d8, { roughness: .4, clearcoat: .3 }), { pos: [0, .0245, 0], rot: [-.28, 0, 0] })); timer.cv = document.createElement('canvas'); timer.cv.width = 256; timer.cv.height = 112; timer.tex = new THREE.CanvasTexture(timer.cv); timer.tex.colorSpace = THREE.SRGBColorSpace; const f = new THREE.Group(); f.position.set(0, .0245, 0); f.rotation.x = -.28; f.add(mesh(new THREE.PlaneGeometry(.050, .0215), std(0xffffff, { map: timer.tex, roughness: .15 }), { pos: [0, .0075, .00825], cast: false })); for (const [x, c] of [[-.016, 0x2f8f63], [0, 0x3a4650], [.016, 0xb23b33]]) f.add(mesh(new THREE.CylinderGeometry(.0052, .0055, .003, 24).rotateX(Math.PI / 2), std(c, { roughness: .5 }), { pos: [x, -.0125, .0088] })); tg.add(f); tg.userData.occ = [.022, .02]; world.add(tg); drawTimer(0);
+  const tg = new THREE.Group(); tg.position.copy(POS.timer); tg.rotation.y = -.45; tg.add(mesh(RB(.062, .046, .016, .006, 5), phys(0xd5d8d8, { roughness: .4, clearcoat: .3 }), { pos: [0, .0245, 0], rot: [-.28, 0, 0] })); timer.cv = document.createElement('canvas'); timer.cv.width = 256; timer.cv.height = 112; timer.tex = new THREE.CanvasTexture(timer.cv); timer.tex.colorSpace = THREE.SRGBColorSpace; const f = new THREE.Group(); f.position.set(0, .0245, 0); f.rotation.x = -.28; f.add(mesh(new THREE.PlaneGeometry(.050, .0215), std(0xffffff, { map: timer.tex, roughness: .15 }), { pos: [0, .0075, .00825], cast: false })); for (const [x, c] of [[-.016, 0x2f8f63], [0, 0x3a4650], [.016, 0xb23b33]]) f.add(mesh(new THREE.CylinderGeometry(.0052, .0055, .003, 24).rotateX(Math.PI / 2), std(c, { roughness: .5 }), { pos: [x, -.0125, .0088] })); tg.add(f); tg.userData.occ = [.022, .02]; world.add(tg); decor.timer = [tg]; drawTimer(0);
 }
 export function drawTimer(s) { if (timer.s === (s | 0)) return; timer.s = s | 0; const c = timer.cv.getContext('2d'); c.fillStyle = '#aebcae'; c.fillRect(0, 0, 256, 112); c.fillStyle = 'rgba(20,30,24,.07)'; c.font = '700 84px "Courier New", monospace'; c.textAlign = 'center'; c.fillText('88:88', 128, 84); c.fillStyle = '#18211c'; c.fillText(String(Math.floor(s / 60) % 100).padStart(2, '0') + ':' + String((s | 0) % 60).padStart(2, '0'), 128, 84); timer.tex.needsUpdate = true; }
 
 // ---------------- Rangli shishadan tushgan kaustika ----------------
-function buildCaustics() {
-  const tex = T.canvasTex(128, 128, c => { const im = c.createImageData(128, 128); for (let i = 0; i < 16384; i++) { const x = (i % 128) / 64 - 1, y = (i >> 7) / 128, w = .55 - y * .12, e = Math.max(0, 1 - Math.abs(x) / w), core = Math.exp(-(x * x) / (.012 + (1 - y) ** 2 * .05)); const v = Math.min(1, (smooth(e) * .5 + core * .75) * Math.min(1, y * 9) * Math.pow(1 - y, .7)); im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = 255; im.data[i * 4 + 3] = v * 255; } c.putImageData(im, 0, 0); }, { srgb: false });
-  const add = (p, color, k, R, H) => { const L = H / SUN_VIS.y * Math.hypot(SUN_VIS.x, SUN_VIS.z), g = new THREE.PlaneGeometry(R * 3.4, L * 1.15).rotateX(-Math.PI / 2).translate(0, 0, L * .575 - R * .2); const col = new THREE.Color(color); const l = Math.max(col.r, col.g, col.b); col.multiplyScalar(.75 / l); const m = new THREE.MeshBasicMaterial({ map: tex, color: col, transparent: true, opacity: k, blending: THREE.AdditiveBlending, depthWrite: false }); const q = new THREE.Mesh(g, m); q.position.set(p.x, .0006, p.z); q.rotation.y = Math.atan2(-SUN_VIS.x, -SUN_VIS.z); q.renderOrder = -3; world.add(q); mirrorHide.push(q); };
-  world.children.slice().forEach(o => { const c = o.userData.caustic; if (c) add(o.position, ...c); }); add(POS.lamp, 0xeaf2ff, .55, .036, .05);
+let cTex, cList = [];
+function caustics() {
+  cList.forEach(q => { world.remove(q); mirrorHide.splice(mirrorHide.indexOf(q), 1); }); cList = [];
+  const tex = cTex ||= T.canvasTex(128, 128, c => { const im = c.createImageData(128, 128); for (let i = 0; i < 16384; i++) { const x = (i % 128) / 64 - 1, y = (i >> 7) / 128, w = .55 - y * .12, e = Math.max(0, 1 - Math.abs(x) / w), core = Math.exp(-(x * x) / (.012 + (1 - y) ** 2 * .05)); const v = Math.min(1, (smooth(e) * .5 + core * .75) * Math.min(1, y * 9) * Math.pow(1 - y, .7)); im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = 255; im.data[i * 4 + 3] = v * 255; } c.putImageData(im, 0, 0); }, { srgb: false });
+  const add = (p, color, k, R, H) => { const L = H / SUN_VIS.y * Math.hypot(SUN_VIS.x, SUN_VIS.z), g = new THREE.PlaneGeometry(R * 3.4, L * 1.15).rotateX(-Math.PI / 2).translate(0, 0, L * .575 - R * .2); const col = new THREE.Color(color); const l = Math.max(col.r, col.g, col.b); col.multiplyScalar(.75 / l); const m = new THREE.MeshBasicMaterial({ map: tex, color: col, transparent: true, opacity: k, blending: THREE.AdditiveBlending, depthWrite: false }); const q = new THREE.Mesh(g, m); q.position.set(p.x, .0006, p.z); q.rotation.y = Math.atan2(-SUN_VIS.x, -SUN_VIS.z); q.renderOrder = -3; world.add(q); mirrorHide.push(q); cList.push(q); };
+  world.children.slice().forEach(o => { const c = o.userData.caustic; if (c && o.visible) add(o.position, ...c); }); if (lamp.it.obj.visible) add(POS.lamp, 0xeaf2ff, .55, .036, .05);
 }
+
+function bottles(list) {
+  for (const k in droppers) if (k !== 'oil') { const it = droppers[k]; world.remove(it.obj, it.base); delete items[it.id]; delete droppers[k]; }
+  list.forEach((k, i) => buildBottle(k, V(-.185 + (i + (5 - list.length) / 2) * .076, 0, -.17), LB[k], k === 'lug' || k === 'h2o2', { level: .74 + (i * 37 % 10) / 60, teat: ['nacl', 'alc', 'h2so4', 'h2o2'].includes(k) ? 0x8f3a22 : 0 }));
+}
+// ---------------- Pinset va silliq oyna ----------------
+export const pinset = {};
+function buildPinset(p) {
+  const j = new THREE.Group(); j.position.copy(p); j.add(mesh(lathe([[0, .002, 0], [.017, .002], [.017, .004, .002], [.017, .078], [.0185, .080], [.0195, .078], [.0195, .003, .003], [.017, 0], [0, 0, 0]], 56), glass({ opacity: .05, edge: [2, .5, 1.1] }))); j.userData.occ = [.02, .03]; world.add(j);
+  const g = new THREE.Group(), st = M.steel(), arm = s => { const a = new THREE.Group(), pts = [[.0003, .0004, .0022], [.0010, .02, .0034], [.0026, .05, .0058], [.0040, .085, .0078], [.0036, .12, .0070], [.0012, .146, .0056], [.0004, .152, .0050]], P = [], I = [], t = .0011; pts.forEach(([x, y, w]) => { for (const [dx, dz] of [[0, -w / 2], [t, -w / 2], [t, w / 2], [0, w / 2]]) P.push((x + dx) * s, y, dz); }); for (let k = 0; k < pts.length - 1; k++) for (let q = 0; q < 4; q++) { const a0 = k * 4 + q, b0 = k * 4 + (q + 1) % 4; if (s > 0) I.push(a0, a0 + 4, b0, b0, a0 + 4, b0 + 4); else I.push(a0, b0, a0 + 4, b0, b0 + 4, a0 + 4); } let bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); bg.setAttribute('uv', new THREE.Float32BufferAttribute(P.map((_, i) => i % 3 === 0 ? P[i] * 60 : i % 3 === 1 ? P[i] * 20 : 0).filter((_, i) => i % 3 < 2), 2)); bg.setIndex(I); bg = bg.toNonIndexed(); bg.computeVertexNormals(); const m = st.clone(); m.side = THREE.DoubleSide; a.add(mesh(bg, m)); g.add(a); return a; };
+  pinset.arms = [arm(1), arm(-1)]; g.add(mesh(RB(.0036, .010, .0056, .001), st, { pos: [0, .149, 0] })); pinset.disk = new THREE.Group(); g.add(pinset.disk); pinset.disk.visible = false; pinset.arms.forEach(a => { a.children[0].geometry.translate(0, -.15, 0); const h = new THREE.Group(); h.position.y = .15; h.add(a.children[0]); a.add(h); }); pinset.squeeze = k => pinset.arms.forEach((a, i) => { a.children[0].rotation.z = (i ? -1 : 1) * .022 * (1 - k); }); pinset.squeeze(0);
+  g.position.copy(p).add(V(.009, .0045, .004)); g.quaternion.copy(dirQ(-.10, 1, -.05)); pinset.it = reg('pinset', 'Pinset', g, { base: j, heldQ: EQ(.62, 0, -.72), lift: .12, grip: { at: V(0, .092, 0), axis: V(0, 1, 0), pose: 'pen', homeDir: V(.5, .7, .5) }, snd: 'tweez' }); pinset.jar = j;
+}
+export const spreader = {};
+function buildSpreader() { const g = slideMesh([' ', ' ']); g.userData.fr.visible = false; g.position.set(.292, .0011, .205); g.rotation.y = -.22; spreader.g = g; const hit = new THREE.Mesh(new THREE.BoxGeometry(.08, .012, .036)); hit.position.y = .005; hit.visible = false; hit.userData.hit = true; g.add(hit); reg('spreader', 'Silliq oyna', g, { heldQ: EQ(0, 0, .5), grip: { at: V(.030, .0006, 0), pose: 'slide' }, snd: 'glass' }); }
+// Tanlangan ishga mos stol: flakonlar, qo'shimcha jihozlar, keraksizlarini olib qo'yish
+export const decor = {};
+const extras = {};
+function dispose(id) { const it = items[id]; if (!it) return; for (const o of [it.obj, it.base]) if (o) { world.remove(o); o.traverse(m => { if (m.isMesh) m.geometry.dispose(); }); } delete items[id]; delete extras[id]; }
+// Tanlangan ishga mos stol: kerakli flakonlar va jihozlar qo'yiladi, keraksizlari olib qo'yiladi
+export function setBench(o) {
+  for (const id in extras) dispose(id);
+  bottles(o.bottles || ['nacl', 'cv', 'lug', 'alc', 'fuk']);
+  if (o.pinset) { buildPinset(V(o.pinset[0], 0, o.pinset[1])); extras.pinset = 1; }
+  if (o.spreader) { buildSpreader(); extras.spreader = 1; }
+  if (o.slideText) { const t = slideMesh(o.slideText).userData.fr.material.map; slide.g.userData.fr.material.map = t; slide.g.userData.fr.material.needsUpdate = true; }
+  const hide = new Set(o.hide || []);
+  for (const id of ['slidebox', 'wash', 'paper', 'tray', 'micro', 'loop', 'b_oil', 'match', 'lamp']) { const it = items[id]; if (!it) continue; const v = !hide.has(id); it.obj.visible = v; if (it.base) it.base.visible = v; }
+  decor.rest[0].visible = !hide.has('loop');
+  o.build?.(); caustics();
+}
+export { reg, wrap };
 
 export function buildProps() {
   buildLamp(); buildRack(); buildLoop(); buildSlides(); buildMatch();
-  const lab = (title, sub, band, note, code) => ({ title, sub, band, note, code });
-  const LB = { nacl: lab('NaCl 0,9%', 'fiziologik eritma', '#4a7f9e', 'steril · 50 ml', 'F-01'), cv: lab('GENSTIAN|BINAFSHA', "1-bo'yoq", '#4b1a86', '50 ml', 'G-01'), lug: lab('LYUGOL', 'yod eritmasi', '#a4581a', '50 ml', 'G-02'), alc: lab('SPIRT 96°', 'etil spirti · yonuvchan', '#c23a2b', '50 ml', 'G-03'), fuk: lab('PFEYFFER|FUKSINI', "2-bo'yoq", '#b0123f', '50 ml', 'G-04') };
-  POS.bottles.forEach(([k, p], i) => buildBottle(k, p, LB[k], k === 'lug', { level: .74 + (i * 37 % 10) / 60, teat: k === 'nacl' || k === 'alc' ? 0x8f3a22 : 0 }));
+  bottles(['nacl', 'cv', 'lug', 'alc', 'fuk']);
   buildBottle('oil', POS.oil, lab("IMMERSION|YOG'", 'n = 1,515', '#2c7a55', '15 ml', 'M-01'), true, { s: .74, level: .7 });
-  buildWash(); buildTray(); buildPaper(); buildMicro(); buildDecor(); buildCaustics();
+  buildWash(); buildTray(); buildPaper(); buildMicro(); buildDecor(); caustics();
   // blink halqasi
   world.traverse(o => { if (o.isMesh) o.frustumCulled = true; });
 }

@@ -4,7 +4,7 @@ import * as E from './engine.js';
 import { buildRoom, OCC } from './room.js';
 import * as P from './props.js';
 import { loadHands, initHands, updateHands, letGo } from './hands.js';
-import { S, resetState, ui, resolve, stepLab, violate } from './core.js';
+import { S, resetState, ui, resolve, stepLab, violate, cfg, hazard } from './core.js';
 import { $, refresh, resetUI, stepTimer, showResult, cur, hint } from './ui.js';
 import { doAction, stepInteract, measure, setDemoTarget } from './interact.js';
 import { stepTweens } from './anim.js';
@@ -16,13 +16,22 @@ import { icon } from './icons.js';
 import { V } from './geo.js';
 import gram from './labs/gram.js';
 
-const LABS = { gram }; let lab = gram; const bar = $('load').querySelector('u'), prog = k => { bar.style.width = k * 100 + '%'; return new Promise(r => setTimeout(r)); };
+// Ishlar ro'yxati: moduli faqat tanlanganda yuklanadi (ishga tushish tez bo'lsin)
+const LABS = [
+  { id: 'gram', short: `1–2 · Gram`, mod: () => gram },
+  { id: 'burri', short: `3 · Burri–Gins`, mod: () => import('./labs/burri.js') },
+  { id: 'neisser', short: `4 · Neysser`, mod: () => import('./labs/neisser.js') },
+  { id: 'ziehl', short: `10 · Sil-Nilsen`, mod: () => import('./labs/ziehl.js') },
+  { id: 'cand', short: `19 · Kandida`, mod: () => import('./labs/cand.js') },
+];
+let lab = gram; cfg.lab = gram; const bar = $('load').querySelector('u'), prog = k => { bar.style.width = k * 100 + '%'; return new Promise(r => setTimeout(r)); };
 
 // ---------------- Yuklash ----------------
 await prog(.08); await Promise.race([document.fonts.load('700 40px Onest'), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
 await buildRoom(k => prog(.1 + k * .5)); P.buildProps(); await prog(.7); P.buildTubes(gram.tubes(false)); await loadHands().then(initHands).catch(e => console.warn('hands', e)); measure(); await prog(.85);
 
 // ---------------- Sifat ----------------
+const TXT = { sLead: 'title', sSub: 'task' };
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
 const url = new URLSearchParams(location.search); let qmode = url.get('q') ?? store('mikrolab2_q') ?? 'auto';
 function setQ(m, first) {
@@ -55,15 +64,38 @@ $('mAnswer').onclick = () => { const v = [...document.querySelectorAll('#mQuiz i
 
 // ---------------- Boshlash ----------------
 function setSpeed(n) { S.scale = n; document.querySelectorAll('[data-speed]').forEach(b => b.classList.toggle('on', +b.dataset.speed === n)); } document.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => { setSpeed(+b.dataset.speed); sfx('click'); });
+let loading = null;
+async function pickLab(id) {
+  const e = LABS.find(l => l.id === id); if (!e || lab.id === id || loading) return; loading = id;
+  document.querySelectorAll('#labs button').forEach(b => b.classList.toggle('on', b.dataset.lab === id));
+  try { const m = await e.mod(); lab = m.default || m; } catch (err) { console.error(err); ui.toast(`Ishni yuklab bo'lmadi.`, 'warn'); loading = null; return; }
+  cfg.lab = lab; P.setBench({ bottles: ['nacl', 'cv', 'lug', 'alc', 'fuk'], ...lab.bench }); P.buildTubes(lab.tubes(false)); occList(); measure();
+  $('sLead').textContent = lab.title; $('sSub').textContent = lab.task; loading = null; sfx('click');
+}
+$('labs').innerHTML = LABS.map(l => `<button data-lab="${l.id}"${l.id === lab.id ? ' class="on"' : ''}>${l.short}</button>`).join('');
+document.querySelectorAll('#labs button').forEach(b => b.onclick = () => pickLab(b.dataset.lab));
+$('sSub').textContent = lab.task;
+
 function start(mode) {
-  resetState(); resetUI(); S.mode = mode; S.lab = lab.id; S.tubes = lab.tubes(mode === 'exam'); P.buildTubes(S.tubes); occList(); measure(); document.body.className = mode === 'exam' ? 'exam' : 'train';
+  resetState(); resetUI(); S.mode = mode; S.lab = lab.id; S.tubes = lab.tubes(mode === 'exam'); P.buildTubes(S.tubes); lab.onStart?.(); occList(); measure(); document.body.className = mode === 'exam' ? 'exam' : 'train';
   $('task').innerHTML = `${lab.no} · ${lab.title}<em>${mode === 'exam' ? 'Imtihon' : 'Mashq'}</em>`; $('mQuiz').innerHTML = lab.quiz.map(([v, t, g]) => `<label><input type="checkbox" value="${v}"><span>${t}${g && mode === 'train' ? ` <small>(${g})</small>` : ''}</span></label>`).join('');
   intro.on = false; resetView(); setSpeed(1); sfx('ok'); shadowT = 1; refresh(lab); if (mode === 'exam') ui.toast(`Imtihon boshlandi. Ko'rsatmalar yo'q — ishni xotiradan bajaring.`);
 }
 $('btnTrain').onclick = () => start('train'); $('btnExam').onclick = () => start('exam'); $('btnRestart').onclick = $('resAgain').onclick = () => location.reload();
 $('btnSteps').onclick = () => $('steps').classList.toggle('hidden'); $('stepsClose').onclick = () => $('steps').classList.add('hidden'); $('btnView').onclick = resetView; $('btnGear').onclick = () => $('quality').classList.toggle('hidden');
 const mb = $('btnMute'), mico = () => { mb.innerHTML = icon(muted ? 'mute' : 'sound'); }; if (store('mikrolab2_mute') === '1') mute(true); mico(); mb.onclick = () => { mute(!muted); store('mikrolab2_mute', muted ? '1' : '0'); mico(); };
-$('btnFinish').onclick = () => { if (S.busy || S.demo) return; if (!S.finished) { if (S.lamp) violate('lampOn', `Spirtovka o'chirilmay qoldi.`, true); S.finished = true; } showResult(lab); };
+$('btnFinish').onclick = () => { if (S.busy || S.demo) return; if (!S.finished) { if (S.lamp) hazard('lampOn'); S.finished = true; } showResult(lab); };
+
+// ---------------- Avariya haqida xabar va imtihondan chetlashtirish ----------------
+let accT = 0;
+ui.accident = (h, key) => {
+  const el = $('accident'), dq = h.d === 3 && S.mode === 'exam';
+  el.className = h.d === 1 ? 'warn' : ''; el.querySelector('b').textContent = h.t; el.querySelector('p').textContent = h.w;
+  el.querySelector('span').textContent = dq ? `Imtihondan chetlashtirildi` : h.d === 1 ? `Ogohlantirish` : `${h.p} ball ayirildi`;
+  clearTimeout(accT); accT = setTimeout(() => el.classList.add('hidden'), dq ? 9000 : h.d === 1 ? 4500 : 6500);
+  if (S.mode === 'train' || h.d > 1) el.classList.remove('hidden');
+  if (dq) setTimeout(() => { if (!S.finished) { S.finished = true; showResult(lab); } }, 2600);
+};
 
 // ---------------- "Ko'rsatib ber" ----------------
 const show = $('btnShow'), showLabel = on => { show.innerHTML = icon(on ? 'stop' : 'play') + (on ? `To'xtatish` : `Ko'rsatib ber`); }; showLabel(false); const pause = ms => new Promise(r => setTimeout(r, ms));
@@ -94,4 +126,4 @@ function frame() {
 // yashirin oynada rAF to'xtaydi — harakatlar osilib qolmasligi uchun taymer ham bor
 function next() { if (pending) return; pending = true; let done = false; const run = () => { if (done) return; done = true; pending = false; frame(); }; requestAnimationFrame(run); setTimeout(run, 150); }
 snap(); next(); setTimeout(() => { $('load').classList.add('out'); setTimeout(() => $('load').remove(), 900); }, 120);
-window.__lab = { S, E, P, resolve, doAction, step, lab, micro, start, showMe, setSpeed, frameShot, endShot, snap, THREE };
+window.__lab = { S, E, P, resolve, doAction, step, get lab() { return lab; }, micro, start, showMe, setSpeed, frameShot, endShot, snap, THREE };

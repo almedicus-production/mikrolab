@@ -38,11 +38,13 @@
   <div id="hint"></div>
 </div>
 <div id="toasts" aria-live="polite"></div>
+<div id="accident" class="hidden"><div class="glass"><b></b><p></p><span></span></div></div>
 
 <section id="start">
   <div class="brand big">Mikro<b>Lab</b></div>
-  <p class="lead">Surtma tayyorlash va Gram usulida bo'yash</p>
-  <p class="sub">1–2-laboratoriya ishi. Haqiqiy stol, haqiqiy vaqt me'yorlari, immersion mikroskop.</p>
+  <p class="lead" id="sLead">Surtma tayyorlash va Gram usulida bo'yash</p>
+  <p class="sub" id="sSub">Haqiqiy stol, haqiqiy vaqt me'yorlari, immersion mikroskop.</p>
+  <div class="labs" id="labs"></div>
   <div class="who"><input class="glass" id="stuName" placeholder="Talabaning ismi va familiyasi" autocomplete="off"><input class="glass" id="stuGroup" placeholder="Guruh" autocomplete="off"></div>
   <div class="modes">
     <button class="glass mode" id="btnTrain"><span data-i="train"></span><b>Mashq</b><small>Har qadamda yo'l-yo'riq va «Ko'rsatib ber»</small></button>

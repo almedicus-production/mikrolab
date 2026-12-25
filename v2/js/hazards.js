@@ -1,0 +1,38 @@
+// Xavfli xatolar jadvali. O'qituvchi shu yerda daraja va jarimani o'zgartirishi mumkin.
+// d — daraja: 1 ogohlantirish, 2 ball ayiriladi, 3 imtihonda chetlashtiriladi (mashqda ball ayiriladi). p — jarima balli.
+// Faqat shu stoldagi narsalar bilan haqiqatan yuz berishi mumkin bo'lgan hodisalar kiritilgan.
+export const HAZ = {
+  fire: { d: 3, p: 25, t: `Spirt alangalandi`, w: `96° spirt bug'i ochiq alangadan bir zumda yonadi (chaqnash harorati taxminan 17 °C). Spirtli idish hech qachon yonib turgan spirtovkaga yaqinlashtirilmaydi.` },
+  slideFire: { d: 2, p: 10, t: `Oynachadagi spirt yondi`, w: `Ustida spirti bor oynacha alangaga tutildi: spirt yonib, surtma kuydi. Avval spirt suv bilan yuviladi.` },
+  paperFire: { d: 2, p: 10, t: `Filtr qog'oz yondi`, w: `Quruq filtr qog'oz alangadan darhol yonadi. Yonuvchi narsalar spirtovkadan uzoqda tutiladi.` },
+  waterLamp: { d: 2, p: 5, t: `Spirtovkaga suv sepildi`, w: `Qizigan metall va shishaga suv tegsa bug' sachraydi, shisha yorilishi mumkin. Spirtovka faqat qalpoqcha bilan o'chiriladi.` },
+  dyeFlame: { d: 2, p: 5, t: `Bo'yoq alangaga tomdi`, w: `Bo'yoq eritmasi alangada qaynab sachraydi, bo'yoq kuyib, nafas yo'lini qitiqlovchi tutun chiqadi.` },
+  phenolFlame: { d: 2, p: 10, t: `Karbolli fuksin alangalandi`, w: `Karbolli fuksin tarkibida fenol va spirt bor: spirt yonadi, zaharli va kuydiruvchi fenol bug'i chiqadi.` },
+  iodineFlame: { d: 2, p: 8, t: `Yod bug'lari chiqdi`, w: `Lyugol qizdirilsa yod binafsha bug' bo'lib ajraladi. U ko'z va nafas yo'llarini qitiqlaydi.` },
+  acidFlame: { d: 2, p: 15, t: `Kislota alangaga tomdi`, w: `H₂SO₄ eritmasi alangada keskin qaynab sachraydi: suvi bug'lanib, qolgan tomchi quyuqlashadi va terini, ko'zni kuydiradi.` },
+  peroxFlame: { d: 2, p: 5, t: `H₂O₂ alangaga tomdi`, w: `3% li H₂O₂ alangada qaynab sachraydi va suv bilan kislorodga parchalanadi. Bu eritmada portlash bo'lmaydi, lekin qaynoq tomchi kuydiradi.` },
+  oilFlame: { d: 2, p: 8, t: `Immersion yog' yondi`, w: `Yog' alangada qurumli olov berib yonadi. Yonayotgan yog'ni suv bilan o'chirib bo'lmaydi.` },
+  saltFlame: { d: 1, p: 0, t: `Eritma alangaga tomdi`, w: `Suvli eritma alangada sachraydi. Alanga sarg'aygani natriy ionidan, bu xavfli reaksiya emas.` },
+  acidHeat: { d: 3, p: 25, t: `Kislotali oynacha qizdirildi`, w: `Ustida H₂SO₄ bor oynacha alangaga tutildi. Suv bug'lanib, kislota quyuqlashadi va qaynab yuzga sachraydi — kimyoviy kuyish xavfi. Avval suv bilan yuviladi.` },
+  peroxHeat: { d: 2, p: 5, t: `H₂O₂ qaynab sachradi`, w: `H₂O₂ tomchili oynacha qizdirildi: peroksid tez parchalanib, qaynoq tomchilar sachradi va test buzildi.` },
+  boilStain: { d: 2, p: 5, t: `Bo'yoq qaynadi`, w: `Bo'yoqli oynacha alangada qaynab ketdi: tutun chiqdi, surtma kuydi. Bu bosqichda isitish kerak emas.` },
+  phenolBoil: { d: 2, p: 10, t: `Karbolli fuksin qaynadi`, w: `Faqat bug' ko'tarilguncha isitiladi. Qaynaganda fenol bug'i chiqadi, bo'yoq qurib, bakteriyalar parchalanadi.` },
+  glassCrack: { d: 2, p: 10, t: `Oynacha yorildi`, w: `Qizigan shishaga sovuq suyuqlik tegdi: notekis torayishdan oynacha yorilib ketdi. Oynacha avval sovitiladi. Siniqlar qo'l bilan terilmaydi.` },
+  acidSpill: { d: 2, p: 10, t: `Kislota stolga to'kildi`, w: `Kislota faqat lotok ustidagi ko'prikchada tomiziladi. To'kilgan joy ko'p suv bilan yuviladi, so'ng soda eritmasi bilan neytrallanadi.` },
+  tubeHot: { d: 1, p: 0, t: `Probirka og'zi qizib ketdi`, w: `Probirka og'zi alangadan 2–3 soniya o'tkaziladi. Yana qizdirilsa shisha yoriladi.` },
+  tubeBurst: { d: 3, p: 25, t: `Probirka yorildi, kultura to'kildi`, w: `Probirka alangada uzoq qizdirildi: shisha notekis kengayib yorildi, tirik kultura stolga to'kildi. Bu biologik avariya: joy dezinfeksiya eritmasi bilan 30–60 daqiqa yopiladi, o'qituvchiga aytiladi.` },
+  hotLoop: { d: 2, p: 5, t: `Kultura qizigan qovuzloqdan sachradi`, w: `Qizigan qovuzloq kulturaga tegsa material vishillab sachraydi va havoda yuqumli aerozol hosil bo'ladi. Qovuzloq avval probirka devorida sovitiladi.` },
+  hotLoopTB: { d: 3, p: 25, t: `Sil materiali aerozol bo'ldi`, w: `Qizigan qovuzloq balg'amga tegdi: M. tuberculosis bo'lishi mumkin bo'lgan aerozol havoga tarqaldi. Sil havo orqali yuqadi, shuning uchun bu og'ir xato.` },
+  loopSpatter: { d: 2, p: 3, t: `Qovuzloqdagi kultura sachradi`, w: `Kulturasi bor nam qovuzloq birdaniga alanganing qaynoq qismiga kiritildi va material sachradi. Ortiqcha material avval alanga chetida quritiladi.` },
+  dirtyLoop: { d: 2, p: 5, t: `Yuqumli qovuzloq stolga qo'yildi`, w: `Ishlatilgan qovuzloq cho'g'lantirilmasdan qo'yildi: undagi tirik bakteriyalar stolga o'tadi. Ishdan keyin qovuzloq albatta sterillanadi.` },
+  dirtyLoopTB: { d: 3, p: 25, t: `Sil materiali stolga tegdi`, w: `Balg'amli qovuzloq cho'g'lantirilmasdan stolga qo'yildi. Sil qo'zg'atuvchisi qurigan balg'amda haftalab tirik turadi.` },
+  waterMicro: { d: 2, p: 5, t: `Mikroskopga suyuqlik to'kildi`, w: `Suyuqlik elektr yoritgichga oqsa qisqa tutashuv bo'lishi va linzalar buzilishi mumkin. Mikroskop stolida bo'yalmaydi va yuvilmaydi.` },
+  hotPinset: { d: 1, p: 0, t: `Disk kuydi`, w: `Qizigan pinset qog'oz diskni kuydirdi. Pinset alangadan keyin 5–10 soniya sovitiladi.` },
+  diskFire: { d: 2, p: 5, t: `Qog'oz disk yondi`, w: `Pinsetdagi qog'oz disk alangaga tutildi va yondi. Pinset disk olinishidan oldin sterillanadi.` },
+  hotAgar: { d: 2, p: 3, t: `Agar kuydi`, w: `Qizigan qovuzloq agarga tegdi: agar vishillab eridi, bakteriyalar nobud bo'ldi va aerozol chiqdi.` },
+  hotH2O2: { d: 2, p: 5, t: `H₂O₂ qaynab sachradi`, w: `Qizigan qovuzloq H₂O₂ ga tegdi: pufakchalar issiqlikdan ham chiqadi, natija yolg'on musbat bo'ladi, qaynoq tomchi sachraydi.` },
+  bioSpill: { d: 2, p: 10, t: `Biologik suyuqlik stolga tomdi`, w: `Pipetkada suyuqlik bilan qo'yildi va u stolga oqdi. Tirik mikrob yoki zardob to'kilgan joy dezinfeksiya qilinadi.` },
+  reagentSpill: { d: 1, p: 0, t: `Suyuqlik stolga tomdi`, w: `Pipetka to'la holda qo'yildi. Suyuqlik zararsiz, lekin hajm yo'qoldi va stol artiladi.` },
+  lampOn: { d: 2, p: 5, t: `Spirtovka yoniq qoldi`, w: `Ish tugadi, lekin spirtovka o'chirilmadi. Qarovsiz ochiq alanga yong'inga olib keladi.` },
+};
+export const TIER = { 1: `Ogohlantirish`, 2: `Ball ayiriladi`, 3: `Chetlashtirish` };
