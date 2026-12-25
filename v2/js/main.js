@@ -82,6 +82,7 @@ document.querySelectorAll('#labs button').forEach(b => b.onclick = () => pickLab
 $('sSub').textContent = lab.task;
 
 function start(mode) {
+  if (loading) { ui.toast(`Ish yuklanmoqda — bir soniya kuting.`); return; }
   resetState(); resetUI(); S.mode = mode; S.lab = lab.id; S.tubes = lab.tubes(mode === 'exam'); P.buildTubes(S.tubes); if (lab.bench?.plate) { S.lysoAct = newLysoAct(); redrawPlate(); } lab.onStart?.(); occList(); measure(); document.body.className = mode === 'exam' ? 'exam' : 'train';
   $('task').innerHTML = `${lab.no} · ${lab.title}<em>${mode === 'exam' ? 'Imtihon' : 'Mashq'}</em>`; $('mQuiz').innerHTML = lab.quiz.map(([v, t, g]) => `<label><input type="checkbox" value="${v}"><span>${t}${g && mode === 'train' ? ` <small>(${g})</small>` : ''}</span></label>`).join('');
   intro.on = false; resetView(); setSpeed(1); sfx('ok'); shadowT = 1; refresh(lab); if (mode === 'exam') ui.toast(`Imtihon boshlandi. Ko'rsatmalar yo'q — ishni xotiradan bajaring.`);
